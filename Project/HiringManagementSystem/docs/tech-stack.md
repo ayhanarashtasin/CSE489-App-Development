@@ -106,7 +106,7 @@ Do not treat this table as an error to hide. It is the agent's responsibility to
 
 ## 6. Connected configuration
 
-Use [`.env.example`](../Project/HiringManagementSystem/.env.example) as the template for the ignored root `.env`, which is for local backend tooling. Never bundle it as a Flutter asset or pass it wholesale to `--dart-define-from-file`. Pass `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`) individually to Android. The normal Android entry point requires a Supabase connection; isolated legacy workflow tests can still exercise local mocks.
+Use [`.env.example`](../.env.example) as the template for the ignored root `.env`, which is for local backend tooling. Never bundle it as a Flutter asset or pass it wholesale to `--dart-define-from-file`. Pass `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`) individually to Android. The normal Android entry point requires a Supabase connection; isolated legacy workflow tests can still exercise local mocks.
 
 `SUPABASE_JWKS_URL` is public signing metadata for server-side JWT verification if needed; use the trusted project issuer/audience and a verifier that supports key rotation. `SUPABASE_SECRET_KEY` is a privileged server-only key for controlled local tooling or services; prefer Supabase-managed credentials in hosted Edge Functions. Store `GROQ_API_KEY` in the hosted function secret store. Keep database connection credentials, migration credentials and signing keys in separate secret storage. A Supabase HTTPS project URL is not a PostgreSQL connection string; Flutter must not connect directly to PostgreSQL.
 

@@ -7,5 +7,5 @@
 ## Course project
 
 - [GradGate app](Project/HiringManagementSystem/)
-- [Project documentation](docs/index.md)
-- [AI usage declaration](docs/aiusage.txt)
+- [Project documentation](Project/HiringManagementSystem/docs/index.md)
+- [AI usage declaration](Project/HiringManagementSystem/docs/aiusage.txt)
