@@ -1,0 +1,19 @@
+AI Usage Declaration
+CSE489 App Development | GradGate (HiringManagementSystem)
+
+Development assistance
+OpenAI Codex assisted with preparing the Flutter project for GitHub. It
+inspected the project, ran formatting, analysis and tests, diagnosed a
+Gradle memory failure, and adjusted the Gradle build settings. It also
+helped write setup and verification notes, organize the course
+documentation, draft this declaration, and publish the repository updates.
+
+AI within the application
+GradGate uses Groq in a server-side CV screening workflow to draft
+evidence and assess it against job requirements. HR reviewers can read
+the evidence and make hiring decisions in the app.
+
+Scope of this declaration
+This record describes the AI use documented for the repository handoff
+and the application's AI feature. Any additional AI assistance used
+during earlier development should be disclosed by the project author.

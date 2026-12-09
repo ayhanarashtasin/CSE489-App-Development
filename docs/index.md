@@ -1,0 +1,18 @@
+# GradGate project documentation
+
+- [Setup, build, and testing](README.md)
+- [Project specification](project.md)
+- [Architecture](architecture.md)
+- [Technology stack](tech-stack.md)
+- [Screen inventory and design](screens.md)
+- [Recruitment workflow](recruitment.md)
+- [Assessment engine](exam-engine.md)
+- [On-device monitoring](ai-proctoring.md)
+- [Security and privacy](security-privacy.md)
+- [Task backlog and verification evidence](tasks.md)
+- [Development workflow and handover](workflow.md)
+- [Coding agent instructions](AGENTS.md)
+- [Claude project guidance](CLAUDE.md)
+- [Schema diagram](SchemaDiagram.pdf)
+- [Wireframe](wireframe.pdf)
+- [AI usage declaration](aiusage.txt)
