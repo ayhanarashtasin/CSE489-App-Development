@@ -1,0 +1,101 @@
+:root {
+  --bg: #f6f7fb;
+  --card: #ffffff;
+  --text: #111827;
+  --muted: #5b6477;
+  --line: #d6dae4;
+  --primary: #1d4ed8;
+  --primary-text: #ffffff;
+  --error: #b42318;
+  --ok: #067647;
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1220;
+    --card: #171c2e;
+    --text: #eef1f8;
+    --muted: #a3acc2;
+    --line: #2b3350;
+    --primary: #7aa2ff;
+    --primary-text: #0b1020;
+    --error: #ff8f85;
+    --ok: #58d69b;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+main { max-width: 680px; margin: 0 auto; padding: 20px 16px 56px; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+h1 { font-size: 1.55rem; line-height: 1.25; margin: 0 0 4px; }
+h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.company { color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+.muted { color: var(--muted); }
+.center { text-align: center; }
+.chip {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: .85rem;
+  color: var(--muted);
+  margin: 0 6px 6px 0;
+}
+ul.req { margin: 8px 0 0; padding-left: 20px; }
+ul.req li { margin: 2px 0; }
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+.field { margin-bottom: 18px; }
+.help { color: var(--muted); font-size: .9rem; margin: 4px 0 0; }
+input[type=text], input[type=email], input[type=tel], input[type=url], input[type=number], select, textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+textarea { min-height: 110px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, .file:focus-within {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.radios { display: flex; gap: 12px; }
+.radios label {
+  display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 500;
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; min-height: 48px; cursor: pointer;
+}
+.file {
+  display: block; border: 2px dashed var(--line); border-radius: 12px; padding: 18px; text-align: center; cursor: pointer;
+}
+.file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.file strong { display: block; }
+.check { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; }
+.check input { width: 22px; height: 22px; margin-top: 3px; flex: none; }
+.error { color: var(--error); font-size: .92rem; margin-top: 6px; }
+.banner { border: 1px solid var(--error); color: var(--error); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+button.primary {
+  width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: var(--primary);
+  color: var(--primary-text); font: inherit; font-weight: 700; cursor: pointer;
+}
+button.primary:disabled { opacity: .6; cursor: progress; }
+.steps { list-style: none; padding: 0; margin: 12px 0 0; color: var(--muted); font-size: .95rem; }
+.steps li::before { content: "○ "; }
+.steps li.done::before { content: "✓ "; color: var(--ok); }
+.steps li.active { color: var(--text); font-weight: 600; }
+.steps li.active::before { content: "● "; color: var(--primary); }
+.success h1 { color: var(--ok); }
+@media (prefers-reduced-motion: no-preference) { button.primary { transition: opacity .15s; } }

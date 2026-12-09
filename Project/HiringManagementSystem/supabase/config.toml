@@ -1,0 +1,22 @@
+project_id = "hiring-management-system"
+
+[db.seed]
+enabled = false
+
+[functions.public-jobs]
+verify_jwt = false
+
+# Authorization is checked inside the function through the caller's JWT
+# (authorize_exam_invitations), so it also works with asymmetric JWT keys.
+[functions.invite-candidates]
+verify_jwt = false
+
+# Company sign-ups can sign in immediately. Candidates never self-register;
+# their accounts are created already confirmed by the invite-candidates function.
+[auth.email]
+enable_confirmations = false
+
+# Public trigger (freshly submitted application) or the HR user's JWT, checked
+# inside the function. See screen-application/index.ts.
+[functions.screen-application]
+verify_jwt = false

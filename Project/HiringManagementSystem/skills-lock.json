@@ -1,0 +1,61 @@
+{
+  "skills": {
+    "camerax": {
+      "commit": "34c494c3338b336e14c8b7af7f64da7c119a7884",
+      "computedHash": "287fb330c1c5997da46df71ea6a0a6813be8a7a860eb5498ce483b4bf151a71f",
+      "installMode": "copy",
+      "skillPath": "camera/camerax/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "dart-add-unit-test": {
+      "commit": "20cd17cd8ffb1e4502dbc9facd5bc91f5800aac4",
+      "computedHash": "3679f62a634142d81a9f5754eae20356d5fc471e5957e35e18239801bf7a471c",
+      "installMode": "copy",
+      "skillPath": "skills/dart-add-unit-test/SKILL.md",
+      "source": "dart-lang/skills",
+      "sourceType": "github"
+    },
+    "flutter-add-widget-test": {
+      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
+      "computedHash": "5cfab5fd20d6b84e28e9b9cc278ac0c3fb2c89a7e850f2b900749b14cb367bbf",
+      "installMode": "copy",
+      "skillPath": "skills/flutter-add-widget-test/SKILL.md",
+      "source": "flutter/agent-plugins",
+      "sourceType": "github"
+    },
+    "flutter-build-responsive-layout": {
+      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
+      "computedHash": "bdb7ab7ca812ee719237a718376a5f2e15b659201ff66818f1012c5d13751487",
+      "installMode": "copy",
+      "skillPath": "skills/flutter-build-responsive-layout/SKILL.md",
+      "source": "flutter/agent-plugins",
+      "sourceType": "github"
+    },
+    "flutter-expert": {
+      "commit": "e03fbee5ab93d4172dedad0019211b9ca9af5ed2",
+      "computedHash": "ba23809e769b22d117abac111e7241be2024a11d260c719c827bea893d03978e",
+      "installMode": "copy",
+      "skillPath": "plugin/skills/flutter-expert/SKILL.md",
+      "source": "jeffallan/claude-skills",
+      "sourceType": "github"
+    },
+    "flutter-setup-declarative-routing": {
+      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
+      "computedHash": "566264ee0f746a8b4d571a0dec69d3d3f09c246591a3393d1fb67783661465bf",
+      "installMode": "copy",
+      "skillPath": "skills/flutter-setup-declarative-routing/SKILL.md",
+      "source": "flutter/agent-plugins",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "6bebbb93e759b849b259e86804f1b281aacd3ddc",
+      "computedHash": "7fdd2e6d0f3476049f7c9c83645e14ea7cc879babbd41c2348cd5be025644244",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

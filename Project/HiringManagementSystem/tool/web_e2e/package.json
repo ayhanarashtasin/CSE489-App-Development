@@ -1,0 +1,7 @@
+{
+  "name": "web-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser test for the public application form (used by tool/e2e_web_form.py)",
+  "dependencies": { "puppeteer-core": "24.10.0" }
+}
