@@ -96,6 +96,12 @@ Demo reset clears DB, private temp files, pending queues, mock sessions and even
 - Candidate accounts cannot register companies; company accounts cannot receive exam logins.
 - The Resend API key is an Edge Function secret only.
 
+### Proctoring evidence snapshots and optional voice transcription (D029-D032)
+
+- Violation snapshots (`proctor-evidence` private Storage bucket, `public = false`, max 512 KB `image/jpeg`) are captured **only** when visual detection confirms a phone or person-count incident, never continuously. Candidate upload RLS restricts writes to `<attempt_id>/<event_id>.jpg` while the candidate's own attempt is `inProgress`; reads require HR `applications:review` / `results:read` permission on that job. Local temporary files are deleted immediately after upload and on session teardown. Proposed retention: 30 days after campaign closure.
+- Voice transcription (`voice_transcription` toggle per exam) runs only after explicit preflight disclosure and runtime `RECORD_AUDIO` permission. On-device Silero VAD gates clip capture to sustained speech (>= 2 s, max 15 s/clip, max 12 clips/attempt). The `transcribe-proctor-audio` Edge Function sends the clip to Groq Whisper (`whisper-large-v3-turbo`) using server-only `GROQ_API_KEY`, stores only the resulting text transcript + timestamp on `integrity_events`, and immediately discards raw audio without writing audio to Storage or PostgreSQL.
+- Android 14+ (`API >= 34`) `Activity.ScreenCaptureCallback` logs `screenshotAttempted` events alongside `FLAG_SECURE`. App-switch auto-submission uses persisted server counters (`app_switch_count`) and records `termination_reason` while leaving final cheating confirmation/disqualification to HR human review.
+
 ## 7. Implementation rules
 
 - AuthRepository selects mock or Supabase Auth explicitly. Validate connected JWTs against the trusted issuer/audience and current signing keys using supported verification; a publishable key is not a user JWT. Serialize token refresh and keep sessions out of URLs, logs, analytics, clipboard and insecure preferences. Use Android Keystore-backed secure storage. Drift/SQLite is not encrypted by default; persistent sensitive offline queues require separately approved encryption and retention design.

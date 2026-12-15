@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 import 'status_chip.dart';
 
-/// Accessible primary button (>= 48 dp height) that prevents double-taps while [busy].
+/// Accessible Estely pill primary button (>= 48 dp height) that prevents double-taps while [busy].
 class AppPrimaryButton extends StatelessWidget {
   const AppPrimaryButton({
     required this.label,
@@ -30,23 +30,30 @@ class AppPrimaryButton extends StatelessWidget {
           )
         : null;
 
-    final child = busy
-        ? const SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              if (icon != null) ...<Widget>[
-                Icon(icon, size: 18),
-                const SizedBox(width: AppSpacing.sm),
+    final child = AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : EstelyMotion.pressOut,
+      child: busy
+          ? const SizedBox(
+              key: ValueKey<String>('busy'),
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Row(
+              key: ValueKey<String>(label),
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                if (icon != null) ...<Widget>[
+                  Icon(icon, size: 18),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
+                Flexible(child: Text(label, textAlign: TextAlign.center)),
               ],
-              Flexible(child: Text(label, textAlign: TextAlign.center)),
-            ],
-          );
+            ),
+    );
 
     return FilledButton(
       style: style,
@@ -56,7 +63,7 @@ class AppPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Accessible contextual banner with icon and text.
+/// Accessible contextual banner with Estely rounded card geometry and semantic tint.
 class InfoBanner extends StatelessWidget {
   const InfoBanner({
     required this.title,
@@ -105,10 +112,11 @@ class InfoBanner extends StatelessWidget {
     };
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: fg.withValues(alpha: 0.16)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,7 +125,7 @@ class InfoBanner extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Icon(icon, color: fg, size: 20),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,7 +150,11 @@ class InfoBanner extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(onPressed: onAction, child: Text(actionLabel!)),
+              child: TextButton(
+                onPressed: onAction,
+                style: TextButton.styleFrom(foregroundColor: fg),
+                child: Text(actionLabel!),
+              ),
             ),
           ],
         ],
@@ -175,7 +187,7 @@ class KeyValueRow extends StatelessWidget {
   }
 }
 
-/// Reusable search + horizontal filter chip bar.
+/// Reusable Estely pill search bar + horizontal pill filter chips.
 class SearchFilterBar extends StatelessWidget {
   const SearchFilterBar({
     required this.hintText,
@@ -196,6 +208,7 @@ class SearchFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final estely = context.estely;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -204,12 +217,28 @@ class SearchFilterBar extends StatelessWidget {
           onChanged: onSearchChanged,
           decoration: InputDecoration(
             hintText: hintText,
-            prefixIcon: const Icon(Icons.search),
+            prefixIcon: const Icon(Icons.search_rounded),
             isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
+              borderSide: BorderSide(color: estely.line),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
+              borderSide: BorderSide(color: estely.line),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
+              borderSide: BorderSide(color: estely.brand, width: 2),
+            ),
           ),
         ),
         if (filters.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(

@@ -69,12 +69,14 @@ export function buildEmail(input: {
   jobTitle: string;
   examTitle: string;
   durationMinutes: number;
+  opensAt?: string | null;
   closesAt: string;
   message: string;
   login: string;
   password: string;
   downloadUrl?: string;
 }) {
+  const opens = input.opensAt ? new Date(input.opensAt).toUTCString() : null;
   const closes = new Date(input.closesAt).toUTCString();
   const subject = `${input.company}: exam invitation for ${input.jobTitle}`;
   const lines = [
@@ -83,6 +85,7 @@ export function buildEmail(input: {
     input.message.trim(),
     "",
     `Exam: ${input.examTitle} (${input.durationMinutes} minutes)`,
+    ...(opens ? [`Opens at: ${opens}`] : []),
     `Complete it before: ${closes}`,
     "",
     "Sign in to the GradGate app with:",
@@ -151,6 +154,76 @@ async function authAdmin(
   return { id: payload.id };
 }
 
+function parseSender(from: string): { name?: string; email: string } {
+  const match = from.trim().match(/^(.+?)\s*<([^>]+)>$/);
+  if (match) {
+    return { name: match[1].trim().replace(/^["']|["']$/g, ""), email: match[2].trim() };
+  }
+  return { email: from.trim() };
+}
+
+async function sendEmailGmailScript(
+  url: string,
+  secret: string,
+  from: string | undefined,
+  to: string,
+  mail: { subject: string; text: string; html: string },
+): Promise<{ ok: boolean; id?: string; error?: string }> {
+  try {
+    const fromName = from ? parseSender(from).name : undefined;
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret,
+        to,
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
+        fromName: fromName || "GradGate",
+      }),
+      redirect: "follow",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || payload?.ok !== true) {
+      return { ok: false, error: `GmailScript ${response.status}: ${payload?.error ?? "error"}` };
+    }
+    return { ok: true, id: payload?.id ?? "gmail-script" };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "send failed" };
+  }
+}
+
+async function sendEmailBrevo(
+  apiKey: string,
+  from: string,
+  to: string,
+  mail: { subject: string; text: string; html: string },
+): Promise<{ ok: boolean; id?: string; error?: string }> {
+  try {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": apiKey, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        sender: parseSender(from),
+        to: [{ email: to }],
+        subject: mail.subject,
+        textContent: mail.text,
+        htmlContent: mail.html,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      return { ok: false, error: `Brevo ${response.status}: ${payload?.message ?? "error"}` };
+    }
+    return { ok: true, id: payload?.messageId };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "send failed" };
+  }
+}
+
 async function sendEmail(
   apiKey: string,
   from: string,
@@ -189,7 +262,7 @@ export async function handle(req: Request): Promise<Response> {
     return Response.json({ message: "Sign in again to continue." }, { status: 401 });
   }
 
-  let body: { application_ids?: unknown; assessment_id?: unknown; closes_at?: unknown; message?: unknown };
+  let body: { application_ids?: unknown; assessment_id?: unknown; opens_at?: unknown; closes_at?: unknown; message?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -197,16 +270,20 @@ export async function handle(req: Request): Promise<Response> {
   }
   const ids = Array.isArray(body.application_ids) ? body.application_ids : [];
   const assessmentId = typeof body.assessment_id === "string" ? body.assessment_id : "";
+  const opensAt = typeof body.opens_at === "string" && body.opens_at.trim() !== ""
+    ? new Date(body.opens_at)
+    : null;
   const closesAt = typeof body.closes_at === "string" ? new Date(body.closes_at) : new Date(NaN);
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (
     ids.length < 1 || ids.length > MAX_BATCH ||
     !ids.every((id) => typeof id === "string" && ID_PATTERN.test(id)) ||
     !ID_PATTERN.test(assessmentId) || Number.isNaN(closesAt.getTime()) ||
+    (opensAt !== null && (Number.isNaN(opensAt.getTime()) || closesAt.getTime() < opensAt.getTime() + 30 * 60_000)) ||
     closesAt.getTime() < Date.now() + 30 * 60_000 || message.length < 1 || message.length > 3000
   ) {
     return Response.json({
-      message: "Choose applicants, an exam, a closing time at least 30 minutes away and a message.",
+      message: "Choose applicants, an exam, a valid exam window (at least 30 minutes) and a message.",
     }, { status: 400 });
   }
 
@@ -225,6 +302,9 @@ export async function handle(req: Request): Promise<Response> {
       p_assessment_id: assessmentId,
     });
 
+    const gmailScriptUrl = Deno.env.get("GMAIL_SCRIPT_URL");
+    const gmailScriptSecret = Deno.env.get("GMAIL_SCRIPT_SECRET");
+    const brevoKey = Deno.env.get("BREVO_API_KEY");
     const resendKey = Deno.env.get("RESEND_API_KEY");
     const from = Deno.env.get("EMAIL_FROM");
     const downloadUrl = Deno.env.get("APP_DOWNLOAD_URL") || undefined;
@@ -270,6 +350,7 @@ export async function handle(req: Request): Promise<Response> {
           jobTitle: row.job_title ?? "the role",
           examTitle: row.assessment_title ?? "Assessment",
           durationMinutes: row.duration_minutes ?? 0,
+          opensAt: opensAt ? opensAt.toISOString() : null,
           closesAt: closesAt.toISOString(),
           message,
           login: row.applicant_email,
@@ -282,6 +363,7 @@ export async function handle(req: Request): Promise<Response> {
             p_application_id: row.application_id,
             p_candidate_id: candidateId,
             p_assessment_id: assessmentId,
+            p_opens_at: opensAt ? opensAt.toISOString() : null,
             p_closes_at: closesAt.toISOString(),
             p_subject: mail.subject,
             p_body_redacted: mail.redacted,
@@ -291,7 +373,23 @@ export async function handle(req: Request): Promise<Response> {
         let state: "sent" | "failed" | "notConfigured" = "notConfigured";
         let providerId: string | null = null;
         let error: string | null = null;
-        if (resendKey && from) {
+        if (gmailScriptUrl && gmailScriptSecret) {
+          const sent = await sendEmailGmailScript(
+            gmailScriptUrl,
+            gmailScriptSecret,
+            from,
+            row.applicant_email,
+            mail,
+          );
+          state = sent.ok ? "sent" : "failed";
+          providerId = sent.id ?? null;
+          error = sent.error ?? null;
+        } else if (brevoKey && from) {
+          const sent = await sendEmailBrevo(brevoKey, from, row.applicant_email, mail);
+          state = sent.ok ? "sent" : "failed";
+          providerId = sent.id ?? null;
+          error = sent.error ?? null;
+        } else if (resendKey && from) {
           const sent = await sendEmail(resendKey, from, row.applicant_email, mail);
           state = sent.ok ? "sent" : "failed";
           providerId = sent.id ?? null;

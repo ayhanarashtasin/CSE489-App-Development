@@ -149,6 +149,9 @@ class ConnectedSessionController extends AsyncNotifier<UserSession?> {
     final result = await AsyncValue.guard(() => _restoreOrSignOut(auth));
     _refreshing = false;
     if (ref.mounted && generation == _sessionGeneration) {
+      // Keep an active signed-in session intact across transient resume network hiccups
+      // so an in-progress exam is never unmounted unexpectedly.
+      if (state.asData?.value != null && result.hasError) return;
       if (state == result) {
         ref.notifyListeners();
       } else {

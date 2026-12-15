@@ -20,3 +20,11 @@ enable_confirmations = false
 # inside the function. See screen-application/index.ts.
 [functions.screen-application]
 verify_jwt = false
+
+# Candidate JWT is checked inside the function via authorize_proctor_audio_clip.
+[functions.transcribe-proctor-audio]
+verify_jwt = false
+
+# HR Manager JWT is checked inside the function via org_memberships RLS.
+[functions.extract-mcq-question]
+verify_jwt = false

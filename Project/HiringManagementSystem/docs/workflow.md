@@ -149,10 +149,115 @@ For blocked work, record precise missing artifact/tool/permission, impact and sa
 | D027 | 2026-12-06: CV text is sent to Groq (`openai/gpt-oss-120b`, configurable with `GROQ_MODEL`) only after removing email addresses, phone numbers, links and the applicant's name. At most 8 pages and 16,000 characters. The form's consent text states that an AI service analyses the CV. Each application is screened exactly once (row-locked claim). Caps: 150 new applications per form per hour, 1,500 screenings per day. Image-only CVs are marked unreadable and go to manual review. | Privacy and cost control for a public, unauthenticated entry point. Excerpts must appear verbatim on the cited CV page or the claim is downgraded to "needs review". | Applied; live-verified |
 | D028 | 2026-12-06: The app learns the public form address from the build-time define `PUBLIC_FORM_URL` (set by `deploy-web.cmd`, passed by `run.cmd`). | Avoids a settings table; changing the address needs a rebuild. | Applied |
 | D024 | 2026-12-06: Set the application display and brand name to GradGate across Android launcher, Flutter UI, invitation emails, and docs; retain internal Dart package `hr_recruitment`, Android `applicationId = "com.example.hr_recruitment"`, and platform channel IDs until a production store ID is chosen. | Replaces provisional working name `HR Recruitment` without breaking existing package imports, native channels, or local Drift DB file paths. | Applied locally |
+| D029 | 2026-12-12: Owner approved contest-mode exam controls and configurable proctoring policies per assessment: optional `opens_at_utc`/`closes_at_utc` window, negative marking, reusable Question Bank + CSV/JSON/photo MCQ import, Android 14+ `ScreenCaptureCallback` logging alongside `FLAG_SECURE`, and configurable app-switch/minimize strike limit (default 2 warnings -> automatic exam submission on 3rd leave; configurable to 0 instant-end or log-only). | Balances contest integrity against benign Android interruptions (calls, system dialogs). Supersedes the blanket "no auto-end on app switch" clause when an assessment enables `auto_submit_on_violation`. | Owner approved (2026-12-12) |
+| D030 | 2026-12-12: Owner approved bundling two verified on-device ONNX models on `com.microsoft.onnxruntime:onnxruntime-android` (MIT): **YOLOX-Nano** (Apache-2.0, COCO `person`=0 and `cell phone`=67 in one pass, no OpenCV) and **Silero VAD v5** (MIT, 16 kHz mono PCM), both SHA-256 verified at load time. | Replaces two-model/OpenCV bloat with one Apache-2.0 commercial-safe detector (~3.6 MB) and MIT VAD (~2.2 MB), keeping APK size and CPU/thermal load minimal. Unblocks A029/A030/A031. | Owner approved (2026-12-12) |
+| D031 | 2026-12-12: Owner approved automatic violation snapshot capture (`evidenceMode = snapshotOnFlag`) when visual proctoring confirms a phone or person-count violation: compressed JPEG (<= 640 px, red bounding box drawn on analyzed frame) uploaded to private RLS Supabase Storage bucket `proctor-evidence` (disclosed before exam start, 30-day retention, HR-scoped read only). | Gives HR visual proof to dismiss false positives or confirm policy issues without continuous video upload. Supersedes metadata-only default when `snapshot_on_violation` is enabled on an assessment. | Owner approved (2026-12-12) |
+| D032 | 2026-12-12: Owner approved optional Silero VAD-triggered voice transcription (`voice_transcription` toggle per exam): when sustained speech >= 2 s occurs, capture a bounded clip (<= 15 s, <= 12 clips/attempt) and transcribe via Edge Function `transcribe-proctor-audio` using Groq Whisper (`whisper-large-v3-turbo`); store transcript text only and immediately discard raw audio on device and server. | Allows HR to verify verbal assistance vs. benign background noise while avoiding raw audio retention. Requires explicit mic + transcription disclosure in preflight. Supersedes no-transcription clause when enabled per exam. | Owner approved (2026-12-12) |
+| D033 | 2026-12-12: Support bulk shortlist invitations of 30+ candidates with optional scheduled `opens_at` window and client-side batch chunking (25 per Edge Function call) over `invite-candidates` + Resend email (manual credential fallback preserved). | Prevents Edge Function timeouts on large shortlists while preserving the 3-sign-in temporary password security model (D020/D022). | Owner approved (2026-12-12) |
+| D035 | 2026-12-13: Detection rules-v2 on the same approved models (YOLOX-Nano, Silero VAD v5). Vision: bilinear letterbox in one matrix draw; per-frame phone >= 0.20 (top class) with class-wise NMS so several phones are kept; person present >= 0.30, counted >= 0.50 and >= 0.5% of frame, containment suppression. Temporal: gap-tolerant episodes; phone = 2 frames >= 0.40 within 1 s or >= 0.20 on half the frames for 1 s; additional person = 60% of frames for 1 s; no person = 85% for 5 s; a higher stable count (second phone, third person) bypasses the 10 s cooldown. Speech metadata events: hysteresis 0.50/0.35, 500 ms gap merge, 1.5 s minimum. Transcription clips keep D032 exactly (VAD >= 0.55 adding up to 2 s, 12 clips); a clip's confirmation now raises an alert-only (`health`, unrecorded) signal immediately, and metadata speech records are written in transcription mode only after the clip budget is spent. Runtime: adaptive sampling targets of 4 fps rest / 8 fps burst, capped by a duty budget and thermal backoff; ORT CPU provider with min(4, cores/2) threads, no spinning; reused/pinned buffers; YUV frames converted only when sampled; evidence encoded off the camera thread. | The owner reported slow, inaccurate detection, also with several phones. Offline evaluation on 793 COCO val2017 images showed the old nearest-neighbour letterbox and 0.40 hit threshold found 52% of large and 34% of medium phones per frame (rules-v2: 77% / 56%, phone-free false-image rate 0.2% -> 1.0%) and cut false multi-person frames 5.8% -> 2.6%. The old speech rule reset on any 32 ms dip, despite the spec's "gap merge". Pixel 6 Pro benchmark with the app confined to the little cores (background CPU set): per-frame p50 444 -> 294 ms; XNNPACK slower than CPU there (not yet re-run in the foreground). Owner's foreground exam run: about 87 ms per frame (inference about 84 ms), 4.3–5.0 fps, thermal LIGHT; reported clearly better than before. Event types, server RPCs, D032 clip capture and the 12-clip cap are unchanged; payload adds `count`, `boundingBox.count/boxes`; `modelVersion` carries `+rules-v2`. The 0.20 phone threshold may need to rise to 0.25 if live clutter scenes repeat a false phone. Supersedes the 2 fps baseline and starting thresholds in ai-proctoring.md sections 4 and 6. Larger YOLOX models (Tiny/S) would raise small-phone recall but need owner approval (A029). | Applied; live staged-scene verification pending (A037) |
+| D036 | 2026-12-13: Instant, unrecorded live indicators alongside the recorded rules. The native side sends `health` envelopes:<br>• `liveStatus`: phone after one frame >= 0.40 or two consecutive hits; two or more counted people after one frame; nobody in view or camera covered after two frames; phone and people clear 500 ms after the last hit.<br>• `liveSpeech`: on after 3 VAD windows >= 0.50, off after 400 ms below 0.35.<br>Both are sent only on change, with no cooldown, and reset on every sensor (re)start. Dart shows them as a camera-preview badge with a red border, a header chip in the exam, and a chip on the preflight preview. They are never recorded, uploaded or counted as flags. Recorded incidents keep rules-v2 unchanged. | The owner retested rules-v2 live ("better than before") and asked for instant detection. The foreground log showed about 87 ms per frame at 4–5 fps, so the remaining delay was the recording rules' persistence and 10 s cooldown. Those rules protect HR from one-frame false violations and stay as they are. Frame rate is unchanged, because thermal status reached LIGHT and MODERATE would halve the rate. Trade-off: a candidate can see exactly when the camera stops seeing their phone; showing the badge only during preflight is a small change if the owner prefers. | Applied; owner retest pending |
 
 New decisions: append ID, date, author, context, options considered, decision, consequences, affected documents/tasks and status. Keep previous record; mark superseded rather than erase. Changes to scope, security, licenses, exam policy or personal-data retention require owner review. Resolve contradictions across docs in same change.
 
 ## 9. Handover log
+
+### 2026-12-13 — Instant live detection badge (D036)
+
+- **Owner feedback on the rules-v2 build:** clearly better than before, but not instant.
+- **Foreground log from that run:** about 87 ms per frame (inference p50 83–86 ms, p95 at most 126 ms), 4.3–5.0 fps, thermal LIGHT.
+- **Where the remaining delay came from:**
+  - recorded alerts waiting for two frames (clear phone) or 1 s persistence (weak phone, second person);
+  - 1.5–2 s for voice and 5 s for nobody in view;
+  - the 10 s cooldown, which hides a re-shown phone.
+- **Changed:**
+  - New `LiveDetectionTracker.kt` (`LiveDetectionTracker`, `LiveSpeechTracker`).
+  - `SecureExamBridge.kt`: `liveStatus`/`liveSpeech` health envelopes in exam and preflight, reset on every start, debug latency lines `liveStatus ... phone_on_after_first_hit=` and `incident ... after_first_hit=` under `HrProctorBench`.
+  - `CameraCaptureController.kt`: per-frame `processingMs`.
+  - New `live_proctor_status.dart` (status model, header chip, preview strip).
+  - `candidate_exams_screen.dart`: badge, red border, header chip; cleared when the app is backgrounded.
+  - `connected_exam_preflight_screen.dart`: live chip on the preview.
+  - Tests: 4 JUnit and 1 widget test.
+  - Docs: `ai-proctoring.md` sections 3, 6 and 7.
+- **Not changed:** recorded incidents (rules-v2), D032 clips, sampling rate, server contracts.
+- **Verified:**
+  - `gradlew.bat :app:testDebugUnitTest --max-workers=2` -> 22/22.
+  - `flutter analyze --no-pub` -> no issues.
+  - `flutter test --no-pub` -> 88 passed, 1 skipped.
+- **Expected badge latency:** about 0.1–0.35 s (sampling wait plus one 87 ms frame).
+- **Owner retest pending:** live badge timing, staged scenes, clutter scene.
+- **Trade-off for the owner:** the badge also tells a candidate when a phone leaves the camera's view. Keeping it only in preflight is an option.
+
+### 2026-12-13 — Faster, more accurate phone/person/voice detection (D035, A030/A031/A037)
+
+- **Reported problem:** live phone, person and voice detection was slow and inaccurate, also with several phones.
+- **Root causes found:**
+  - Letterbox downscaled with nearest-neighbour sampling (`drawBitmap` with a null `Paint`).
+  - The effective per-frame phone hit threshold was 0.40.
+  - Only the single best phone was kept.
+  - Sampling ran at about 2 fps and could back off below 1 fps.
+  - Every rule reset on a single missed frame. Speech reset on any 32 ms window below 0.60, although the spec asked for gap merging.
+  - The detector was disabled for the whole session when the model had not finished loading when the camera started.
+  - Each frame allocated two bitmaps, a heap tensor and a 1.2 MB output array.
+  - With transcription on, the voice alert appeared only after the clip ended.
+- **Changed:**
+  - `OnnxVisionDetector.kt`: decoder rules-v2, matrix letterbox, pinned buffers, runtime config.
+  - `CameraCaptureController.kt`: YUV frames converted only when sampled, `FrameScheduler`, `VisionPerfStats`, thermal listener.
+  - `IncidentAggregator.kt`: episode rules, count escalation, speech hysteresis.
+  - `AudioVadController.kt`: clip confirmation signal and budget flag (D032 capture rule unchanged), audio priority, 0.5 s buffer.
+  - `SecureExamBridge.kt`: detector always attached, background evidence encoding, alert-only voice signal at clip confirmation, health stats.
+  - `SnapshotEncoder.kt`: per-box tags.
+  - `SileroVadEvaluator.kt`.
+  - New `VisionBenchmark.kt`.
+  - `candidate_exams_screen.dart`: counts in alerts, alert-only `health` signals.
+  - `proctoring_models.dart`: `modelConfigVersion` v3.
+  - New `tool/vision_eval/`: offline COCO evaluation scripts.
+  - Tests: `SecureExamNativeTest.kt` (8 -> 18), `exam_proctoring_system_test.dart` (+1).
+  - Docs: `ai-proctoring.md`, `tasks.md`.
+- **Verified:**
+  - `gradlew.bat :app:testDebugUnitTest --max-workers=2` (JBR from Android Studio) -> BUILD SUCCESSFUL, 18/18 JUnit tests.
+  - `flutter analyze --no-pub` -> No issues found.
+  - `flutter test --no-pub test/exam_proctoring_system_test.dart` -> 9/9 passed; full `flutter test --no-pub` -> 87 passed, 1 skipped (gated local Supabase Auth test).
+  - Offline evaluation with `tool/vision_eval` on 793 COCO val2017 images (ONNX Runtime 1.32.0 on host; data kept outside the repo):
+    - Legacy RGB/ImageNet input gives 0 detections, confirming raw BGR input.
+    - Large / medium phone recall per frame: 52% / 34% (old) -> 77% / 56% (new).
+    - Phone-free false-image rate: 0.2% -> 1.0%.
+    - False multi-person frames: 5.8% -> 2.6%.
+  - Pixel 6 Pro (Android 17), debug APK, startup benchmark (now `log.tag.HrProctorBenchRun`), synthetic frames:
+    - The app sat in the `/background` CPU set, so absolute times reflect little cores.
+    - Old per-frame path p50 444 ms; new path p50 294 ms (CPU, 4 threads).
+    - Preprocessing 55 -> 28 ms.
+    - CPU with 2 threads: 425 ms.
+    - XNNPACK with 4 threads: 354 ms, so XNNPACK is not the default.
+  - At 294 ms per frame the duty budget would give about 1.4 fps at rest and 2.7 fps in a burst. The 4/8 fps figures are targets for frames under about 100 ms.
+- **Not yet verified:**
+  - Foreground exam latency and achieved fps on the device.
+  - Foreground benchmark to confirm the CPU, 4-thread default.
+  - Staged scenes: one phone, two phones, a second person, speech with and without transcription, and a quiet room.
+  - Staged no-phone clutter scene: remote, calculator, dark wallet, earbuds case for about 2 minutes. If a phone is reported repeatedly, raise `Thresholds.phone` to 0.25.
+  - 30-minute thermal soak.
+  - To gather numbers: set `log.tag.HrProctorBench DEBUG` and run an exam. `adb logcat -s HrProctorBench` prints a `live ...` line every 5 s with fps, p50/p95 timings and thermal status, and no image data.
+- **Next options:**
+  - Small phones stay hard for YOLOX-Nano (about 10% recall per frame).
+  - YOLOX-Tiny (same Apache-2.0 release) is the natural upgrade but needs owner approval and an evaluation run (A029).
+- **Reproduce the offline evaluation:**
+  - `uv venv <venv>` then `uv pip install --python <venv> onnxruntime==1.32.0 numpy pillow`.
+  - Run with `python -I`, in order: `fetch_coco_val_annotations.py <data>`, `select_and_download.py <data> 200`, `run_model_dump.py <model> <data> bgr255_bilinear <data>/dump.npz`, then `eval_rules2.py <data> <data>/dump.npz`.
+
+### 2026-12-12 — Complete Exam, Bulk Invites, On-Device ONNX Proctoring & HR Verification (D029–D033)
+
+- Added Supabase migration `supabase/migrations/20261208000001_exam_proctoring_system.sql`: contest scheduling (`opens_at_utc`/`closes_at_utc`), negative marking, per-assessment `proctoring_config`, reusable organization Question Bank (`list_org_question_bank`, `save_bank_question`), private RLS Storage bucket `proctor-evidence` (512 KB `image/jpeg`), `record_proctor_event`, `authorize_proctor_audio_clip`, `record_proctor_transcript`, and 3-tier HR review RPCs (`list_job_proctoring_summary`, `list_attempt_proctor_events`, `review_proctor_event`, `review_candidate_proctoring`).
+- Updated `supabase/functions/invite-candidates/index.ts` (scheduled `opens_at` window + email copy) and added `supabase/functions/transcribe-proctor-audio/index.ts` (Groq Whisper `whisper-large-v3-turbo`, max 12 clips/attempt, raw audio discarded immediately) and `supabase/functions/extract-mcq-question/index.ts` (HR Manager-only AI photo/text MCQ drafter).
+- Built Android Kotlin on-device proctoring engine on `com.microsoft.onnxruntime:onnxruntime-android:1.32.0` (zero OpenCV) with verified bundled models: `yolox_nano.onnx` (Megvii 0.1.1rc0, Apache-2.0, SHA-256 `c789161e...`, single pass for COCO `person`=0 and `cell phone`=67) and `silero_vad.onnx` (v5.1.2, MIT, SHA-256 `2623a295...`). Added `OnnxVisionDetector.kt`, `SnapshotEncoder.kt`, `SileroVadEvaluator.kt`, `SpeechClipAccumulator`, CameraX Flutter `Texture` preview binding, Android 14+ `ScreenCaptureCallback`, and immediate `onPause` emission.
+- Upgraded Flutter HR & candidate flows: `HrConnectedQuestionBankScreen`, `McqBulkParser` (CSV/JSON import), upgraded `ExamBuilderScreen` (QBank picker, CSV/JSON import, AI photo/text extractor, contest schedule, negative marking, proctoring toggles), chunked `InviteSheet` (30+ shortlisted candidates), `ConnectedExamPreflightScreen`, proctored `ExamScreen` (PiP camera preview, minimize strike warnings -> auto-submit, background snapshot/WAV upload with immediate temp deletion), and 3-tier `HrProctoringVerifyScreen` + `CandidateProctorDossierScreen` (snapshot zoom lightbox, Groq Whisper transcripts, Dismiss / Confirm Cheating).
+- Verified:
+  - `flutter analyze --no-pub` -> exit 0 (0 issues).
+  - `flutter test --no-pub --reporter compact` -> exit 0 (82 passed, 1 skipped local Supabase Auth test).
+  - `JAVA_HOME="D:\Android Studio\jbr" .\gradlew.bat :app:testDebugUnitTest --max-workers=2` -> exit 0 (`BUILD SUCCESSFUL`, including `YoloxDecoder` & `SpeechClipAccumulator` JUnit tests).
+  - `flutter build apk --debug --no-pub` -> exit 0 (`build/app/outputs/flutter-apk/app-debug.apk`, 343,757,866 bytes; verified both `.onnx` models & `libonnxruntime.so` for `arm64-v8a`/`armeabi-v7a`/`x86_64`, 0 `.env` leaks).
+  - Real Supabase PostgreSQL 17.12 (`public.ecr.aws/supabase/postgres:17.12.0.002`): all 8 migrations applied cleanly; `exam_proctoring_test.sql` (16/16 pgTAP passed) and `rls_and_transactions_test.sql` (43/43 pgTAP passed).
+- Remaining blockers / deployment steps:
+  - No physical Android device attached — physical-device soak/camera/mic/thermal/FLAG_SECURE checks (M3/M4/A037) remain open until tested on real hardware.
+  - Deploy migration `20261208000001` and Edge Functions (`invite-candidates`, `transcribe-proctor-audio`, `extract-mcq-question`) to hosted Supabase and configure `RESEND_API_KEY` + verified `EMAIL_FROM` domain for live candidate emails.
 
 ### 2026-12-09 — Coursework repository handoff
 
@@ -274,5 +379,22 @@ New decisions: append ID, date, author, context, options considered, decision, c
   2. Owner model/license sign-off before downloading/bundling ONNX weights (`A029–A030`, `A037`).
   3. Local `supabase` CLI setup, credential rotation, and authorized staging verification (`A040–A046`).
 - **Decisions recorded:** `D013`, `D014`, `D015`. See `README.md` for reproduction commands.
+
+### 2026-12-12 — Complete Connected Exam & AI Proctoring System + Live Emulator E2E
+
+- **Implemented:** End-to-end connected online MCQ exam and on-device AI proctoring system (`D029`–`D033`), covering bulk shortlisted candidate invitations with unique temporary passwords (`invite-candidates`), org Question Bank & CSV/JSON/Groq AI MCQ builder (`extract-mcq-question`), Android native CameraX + ONNX Runtime `1.32.0` (`yolox_nano.onnx` Apache-2.0 + `silero_vad.onnx` MIT) with Flutter `Texture` preview & red bounding-box JPEG snapshotting to private `proctor-evidence` bucket, Groq Whisper (`whisper-large-v3-turbo`) speech transcription (`transcribe-proctor-audio`) with immediate raw audio deletion, `FLAG_SECURE` + Android 14+ `ScreenCaptureCallback` + configurable minimize strike auto-submit, and a 3-tier HR Integrity Verification dashboard.
+- **Verification results:**
+  - `flutter analyze --no-pub` (exit 0, 0 issues); `flutter test --no-pub --reporter compact` (exit 0, 82 passed, 1 skipped local Auth test); `$env:JAVA_HOME='D:\Android Studio\jbr'; .\gradlew.bat :app:testDebugUnitTest --max-workers=2` (exit 0, `BUILD SUCCESSFUL`).
+  - Local Supabase PostgreSQL 17.12 + Storage + Edge Functions: `supabase test db` (59/59 pgTAP PASS), `python tool/e2e_hiring_flow.py` (51/51 PASS), live exam/proctoring/Groq Whisper/Groq LLM E2E (146/146 PASS).
+  - Live Android Emulator (`Pixel_XL`, API 37, `-camera-front emulated`, connected to local Supabase at `http://10.0.2.2:54321`): verified HR bulk shortlist invite & generated temp password candidate sign-in, Question Bank + live Groq AI MCQ extraction + Exam Save, real Android `CAMERA` & `RECORD_AUDIO` dialogs, live CameraX `Texture` preview, `YOLOX-Nano + Silero VAD ready` load, live `YOLOX-Nano` zero-person detection + annotated JPEG snapshot upload + HR lightbox view, `FLAG_SECURE` blackout screenshot block & post-exam clear, background camera stop & clean in-place resume, 3-strike Home minimize auto-submit (`Left app ×3`), and live HR `Confirm cheating` action.
+- **Live bugs caught & fixed:** (1) `SecureExamBridge.handleStopPreflight` & `stopSensorsAndWindow` now gate sensor/surface teardown on matching active session ID (fixed Preflight `dispose()` race that tore down Exam CameraX `Surface` with `Broken pipe -32`), plus JUnit regression test; (2) `SecureExamBridge.onActivityResumed()` now restarts CameraX/AudioRecord in-place while removing Flutter's duplicate `_restartSensorsAfterResume()` (fixed sequence counter reset that merged Strikes 2–3); (3) added `isExpanded: true` + ellipsis on Exam Builder / Question Bank dropdowns (fixed 16 px right overflow); (4) added single-line ellipsis on HR Integrity Overview emails.
+- **Open items (explicitly deferred):** (1) Physical ARM64 Android phone pass with real camera/mic (host PC has 0 cameras & 0 mics) for physical latency/thermal/real-phone-detection benchmarks; (2) Hosted Supabase migration push & Edge Function deploy (`tool/setup_backend.ps1`); (3) Resend `RESEND_API_KEY` + verified `EMAIL_FROM` domain for live outbound emails.
+- **Decisions recorded:** `D029`, `D030`, `D031`, `D032`, `D033`.
+
+### 2026-12-12 — Estely-Inspired Mobile Design System (Flutter App + Public Web Portal, D034)
+
+- **Decision D034:** Adopted the Estely-inspired Forest & Sage visual and motion language across both the Flutter Android client (`lib/`) and the public application web portal (`web/`), using system typography (zero new dependencies, zero external CDN links under `web/vercel.json` CSP `default-src 'self'`), full-pill primary CTAs (`54–56 dp`), `20 dp` hairline-bordered surface cards, `28 dp` rising auth/form sheets over the dark-forest `brandGround` (`#1F332D` → `#0E1916`) hero header, asymmetric `40 dp` bottom-left-radius onboarding hero, `EstelyFloatingNavBar` (`68 dp` height, `34 dp` radius, expanding active pill), live `System | Light | Dark` `EstelySegmentedControl` in Account/Profile, and reduced-motion-safe ease-out transitions (`Cubic(0.23, 1.0, 0.32, 1.0)`). Active timed exam screens (`ExamScreen`) remain calm and distraction-free with zero decorative animations.
+- **Changed files:** `lib/app/theme/app_theme.dart`, `lib/app/connected_app.dart`, `lib/app/router/role_shells.dart`, `lib/core/ui/estely_components.dart`, `lib/core/ui/status_chip.dart`, `lib/core/ui/app_components.dart`, `lib/core/ui/async_state_view.dart`, `lib/features/hiring/presentation/landing_screen.dart`, `lib/features/auth/presentation/onboarding_screen.dart`, `lib/features/auth/presentation/email_sign_in_screen.dart`, `lib/features/hiring/presentation/company_setup_screen.dart`, `lib/features/recruitment/presentation/connected_recruitment_workspace.dart`, `lib/features/hiring/presentation/candidate_home_screen.dart`, `lib/features/hiring/presentation/form_link_tile.dart`, `lib/features/hiring/presentation/job_applicants_screen.dart`, `lib/features/hiring/presentation/screening_panel.dart`, `lib/features/hiring/presentation/form_builder_screen.dart`, `lib/features/hiring/presentation/hr_proctoring_verify_screen.dart`, `lib/features/hiring/presentation/candidate_exams_screen.dart`, `web/index.html`, `web/styles.css`, `web/app.js`, `test/core/ui/design_system_test.dart`, `screens.md`, `workflow.md`.
+- **Verification:** `dart format --output=none --set-exit-if-changed lib test integration_test` (exit 0, 112 files), `flutter analyze --no-pub` (exit 0, 0 issues), `flutter test --no-pub --timeout 60s` (exit 0, 84 passed, 1 skipped local Supabase Auth test, including 360 dp / dark mode / 200% text scale widget checks), `flutter build apk --debug --no-pub` (exit 0, `build/app/outputs/flutter-apk/app-debug.apk`, 343,823,606 bytes, 0 `.env` entries), `git check-ignore -q -- .env` (exit 0), `.\gradlew.bat :app:testDebugUnitTest --max-workers=2` (exit 0), and live Playwright visual + E2E verification of `web/` across mobile (`390×844`) & desktop (`1280×800`), Light & Dark modes, validation, form submission, closed, and 404 states with zero CSP/JS errors.
 
 Append subsequent dated handover entries: completed task IDs, changed files, actual test results, open issues, decision IDs, next ready task, and how to reproduce. Maintain concise context for the next agent; do not duplicate the whole task list.

@@ -410,80 +410,124 @@ class _FormBuilderScreenState extends ConsumerState<FormBuilderScreen> {
     child: Text(text, style: Theme.of(context).textTheme.titleMedium),
   );
 
-  Widget _linkCard(ThemeData theme, String? link, bool published) => Card(
-    color: theme.colorScheme.primaryContainer,
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.link, color: theme.colorScheme.onPrimaryContainer),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                'Application link',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.onPrimaryContainer,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          if (link != null)
-            SelectableText(
-              link,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onPrimaryContainer,
-              ),
-            )
-          else
-            Text(
-              'The link address is not configured in this build (PUBLIC_FORM_URL). Link code: ${_saved!.slug}',
-              style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
-            ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              OutlinedButton.icon(
-                onPressed: link == null ? null : () => _copy(link),
-                icon: const Icon(Icons.copy),
-                label: const Text('Copy link'),
-              ),
-              FilledButton.icon(
-                onPressed: link == null ? null : () => _share(link),
-                icon: const Icon(Icons.share),
-                label: const Text('Share'),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              'Accepting applications',
-              style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
-            ),
-            subtitle: Text(
-              _saved!.isOpen
-                  ? (published
-                        ? 'Anyone with the link can apply.'
-                        : 'Open, but the job is not published yet.')
-                  : 'Closed. Turn on to start collecting CVs.',
-              style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
-            ),
-            value: _saved!.isOpen,
-            onChanged: _toggling ? null : _toggleOpen,
-          ),
-          if (_dirty)
-            Text(
-              'You have unsaved changes. Save them so applicants see the latest form.',
-              style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
-            ),
+  Widget _linkCard(ThemeData theme, String? link, bool published) => Container(
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: <Color>[
+          EstelyPalette.brandGroundTop,
+          EstelyPalette.brandGroundBottom,
         ],
       ),
+      borderRadius: BorderRadius.circular(AppSpacing.featureRadius),
+    ),
+    padding: const EdgeInsets.all(AppSpacing.space20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: EstelyPalette.nightGlass,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: EstelyPalette.nightGlassLine),
+              ),
+              child: const Icon(
+                Icons.link,
+                size: 18,
+                color: EstelyPalette.brandGroundInk,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Text(
+              'Application link',
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: EstelyPalette.brandGroundInk,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (link != null)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: EstelyPalette.nightGlass,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: EstelyPalette.nightGlassLine),
+            ),
+            child: SelectableText(
+              link,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: EstelyPalette.brandGroundInk,
+              ),
+            ),
+          )
+        else
+          Text(
+            'The link address is not configured in this build (PUBLIC_FORM_URL). Link code: ${_saved!.slug}',
+            style: const TextStyle(color: EstelyPalette.brandGroundMuted),
+          ),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                backgroundColor: EstelyPalette.nightGlass,
+                foregroundColor: EstelyPalette.brandGroundInk,
+                side: const BorderSide(color: EstelyPalette.nightGlassLine),
+              ),
+              onPressed: link == null ? null : () => _copy(link),
+              icon: const Icon(Icons.copy),
+              label: const Text('Copy link'),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: EstelyPalette.brandGroundAccent,
+                foregroundColor: EstelyPalette.brandGroundBottom,
+              ),
+              onPressed: link == null ? null : () => _share(link),
+              icon: const Icon(Icons.share),
+              label: const Text('Share'),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          activeThumbColor: EstelyPalette.brandGroundBottom,
+          activeTrackColor: EstelyPalette.brandGroundAccent,
+          title: const Text(
+            'Accepting applications',
+            style: TextStyle(
+              color: EstelyPalette.brandGroundInk,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          subtitle: Text(
+            _saved!.isOpen
+                ? (published
+                      ? 'Anyone with the link can apply.'
+                      : 'Open, but the job is not published yet.')
+                : 'Closed. Turn on to start collecting CVs.',
+            style: const TextStyle(color: EstelyPalette.brandGroundMuted),
+          ),
+          value: _saved!.isOpen,
+          onChanged: _toggling ? null : _toggleOpen,
+        ),
+        if (_dirty)
+          const Text(
+            'You have unsaved changes. Save them so applicants see the latest form.',
+            style: TextStyle(color: EstelyPalette.brandGroundAccent),
+          ),
+      ],
     ),
   );
 

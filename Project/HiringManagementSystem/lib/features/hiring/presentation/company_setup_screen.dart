@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/failure.dart';
+import '../../../core/ui/estely_components.dart';
 
 /// Completes HR registration for an account that has no company yet.
 class CompanySetupScreen extends StatefulWidget {
@@ -69,63 +70,115 @@ class _CompanySetupScreenState extends State<CompanySetupScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final estely = context.estely;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Set up your company'),
-        actions: [
-          TextButton(
-            onPressed: widget.onSignOut,
-            child: const Text('Sign out'),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            children: [
-              Text(
-                'Finish your company account',
-                style: theme.textTheme.headlineSmall,
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            EstelyBrandHeader(
+              brandTitle: 'Set up your company',
+              headline: 'Finish your company account',
+              subtitle:
+                  'Signed in as ${widget.email}. You will be the HR manager '
+                  'of this company and can post jobs right away.',
+              trailing: TextButton(
+                onPressed: widget.onSignOut,
+                style: TextButton.styleFrom(
+                  foregroundColor: EstelyPalette.brandGroundInk,
+                  backgroundColor: EstelyPalette.nightGlass,
+                ),
+                child: const Text('Sign out'),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Signed in as ${widget.email}. You will be the HR manager of '
-                'this company and can post jobs right away.',
+            ),
+            Transform.translate(
+              offset: const Offset(0, -24),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: estely.bg,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppSpacing.sheetRadius),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: Form(
+                        key: _formKey,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.space20,
+                            AppSpacing.xl,
+                            AppSpacing.space20,
+                            AppSpacing.xl,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              TextFormField(
+                                controller: _fullName,
+                                readOnly: _submitting,
+                                decoration: const InputDecoration(
+                                  labelText: 'Full name',
+                                  prefixIcon: Icon(
+                                    Icons.person_outline_rounded,
+                                  ),
+                                ),
+                                textCapitalization: TextCapitalization.words,
+                                validator: (value) =>
+                                    (value?.trim().length ?? 0) < 2
+                                    ? 'Enter your full name.'
+                                    : null,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              TextFormField(
+                                controller: _company,
+                                readOnly: _submitting,
+                                decoration: const InputDecoration(
+                                  labelText: 'Company name',
+                                  prefixIcon: Icon(Icons.business_outlined),
+                                ),
+                                textCapitalization: TextCapitalization.words,
+                                validator: (value) =>
+                                    (value?.trim().length ?? 0) < 2
+                                    ? 'Enter your company name.'
+                                    : null,
+                                onFieldSubmitted: (_) => _submit(),
+                              ),
+                              if (_error case final message?) ...<Widget>[
+                                const SizedBox(height: AppSpacing.md),
+                                Text(
+                                  message,
+                                  style: TextStyle(
+                                    color: theme.colorScheme.error,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: AppSpacing.xl),
+                              FilledButton(
+                                onPressed: _submitting ? null : _submit,
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(
+                                    double.infinity,
+                                    AppSpacing.buttonHeight,
+                                  ),
+                                ),
+                                child: Text(
+                                  _submitting ? 'Saving…' : 'Create company',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              const SizedBox(height: AppSpacing.xl),
-              TextFormField(
-                controller: _fullName,
-                readOnly: _submitting,
-                decoration: const InputDecoration(labelText: 'Full name'),
-                textCapitalization: TextCapitalization.words,
-                validator: (value) => (value?.trim().length ?? 0) < 2
-                    ? 'Enter your full name.'
-                    : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextFormField(
-                controller: _company,
-                readOnly: _submitting,
-                decoration: const InputDecoration(labelText: 'Company name'),
-                textCapitalization: TextCapitalization.words,
-                validator: (value) => (value?.trim().length ?? 0) < 2
-                    ? 'Enter your company name.'
-                    : null,
-                onFieldSubmitted: (_) => _submit(),
-              ),
-              if (_error case final message?) ...[
-                const SizedBox(height: AppSpacing.md),
-                Text(message, style: TextStyle(color: theme.colorScheme.error)),
-              ],
-              const SizedBox(height: AppSpacing.xl),
-              FilledButton(
-                onPressed: _submitting ? null : _submit,
-                child: Text(_submitting ? 'Saving…' : 'Create company'),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

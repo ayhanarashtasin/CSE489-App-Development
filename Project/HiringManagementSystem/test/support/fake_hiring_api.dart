@@ -45,6 +45,15 @@ class FakeHiringApi implements HiringApi {
   @override
   Future<List<AssessmentSummary>> listAssessments(String jobId) async => exams;
 
+  List<BankQuestion> bankQuestions = [];
+  List<ProctoringCandidateSummary> proctoringSummaries = [];
+  List<ProctorEventRecord> proctorEvents = [];
+  final recordedProctorEvents = <Map<String, Object?>>[];
+  final uploadedSnapshots = <String>[];
+  final reviewedEvents = <(String, String, String)>[];
+  final reviewedCandidates = <(String, String, String)>[];
+  String lastSubmitReason = 'normal';
+
   @override
   Future<String> createAssessment({
     required String jobId,
@@ -54,7 +63,33 @@ class FakeHiringApi implements HiringApi {
     required int passPercent,
     required List<QuestionInput> questions,
     required String requestId,
+    DateTime? opensAt,
+    DateTime? closesAt,
+    int negativeMarkingUnits = 0,
+    ProctoringConfig proctoringConfig = const ProctoringConfig(),
+    List<String> bankQuestionIds = const [],
   }) async => 'asm_1';
+
+  @override
+  Future<List<BankQuestion>> listQuestionBank(
+    String jobId, {
+    String? search,
+    String? difficulty,
+    int offset = 0,
+  }) async => bankQuestions;
+
+  @override
+  Future<String> saveBankQuestion({
+    required String jobId,
+    required QuestionInput question,
+  }) async => 'q_bank_1';
+
+  @override
+  Future<List<QuestionInput>> extractMcqQuestions({
+    Uint8List? imageBytes,
+    String mimeType = 'image/jpeg',
+    String? rawText,
+  }) async => const [];
 
   @override
   Future<List<InviteOutcome>> inviteCandidates({
@@ -62,8 +97,11 @@ class FakeHiringApi implements HiringApi {
     required String assessmentId,
     required DateTime closesAt,
     required String message,
+    DateTime? opensAt,
+    void Function(int done, int total)? onProgress,
   }) async {
     invites.add(applicationIds);
+    onProgress?.call(applicationIds.length, applicationIds.length);
     return inviteResults;
   }
 
@@ -146,10 +184,114 @@ class FakeHiringApi implements HiringApi {
   ) async => saved.add((questionId, optionId));
 
   @override
-  Future<ExamReceipt> submitExam(String attemptId) async {
+  Future<ExamReceipt> submitExam(
+    String attemptId, {
+    String reason = 'normal',
+  }) async {
     submits++;
-    return ExamReceipt(state: 'submitted', answered: saved.length, total: 2);
+    lastSubmitReason = reason;
+    return ExamReceipt(
+      state: 'submitted',
+      answered: saved.length,
+      total: 2,
+      terminationReason: reason,
+    );
   }
+
+  @override
+  Future<String> uploadProctorSnapshot({
+    required String attemptId,
+    required String eventKey,
+    required Uint8List jpegBytes,
+  }) async {
+    final path = '$attemptId/$eventKey.jpg';
+    uploadedSnapshots.add(path);
+    return path;
+  }
+
+  @override
+  Future<({String? eventId, int appSwitchCount, int violationCount})>
+  recordProctorEvent({
+    required String attemptId,
+    required String sessionId,
+    required int sequence,
+    required String type,
+    required int elapsedMs,
+    int? durationMs,
+    double? confidence,
+    String? modelVersion,
+    String? detail,
+    int? questionIndex,
+    String? evidenceStoragePath,
+    Map<String, Object?>? boundingBox,
+  }) async {
+    recordedProctorEvents.add({
+      'attemptId': attemptId,
+      'type': type,
+      'sequence': sequence,
+      'evidenceStoragePath': evidenceStoragePath,
+      'detail': detail,
+    });
+    final switches = recordedProctorEvents
+        .where(
+          (e) =>
+              e['type'] == 'appBackgrounded' ||
+              e['type'] == 'multiWindowDetected',
+        )
+        .length;
+    return (
+      eventId: 'evt_$sequence',
+      appSwitchCount: switches,
+      violationCount: recordedProctorEvents.length,
+    );
+  }
+
+  @override
+  Future<void> transcribeProctorAudio({
+    required String attemptId,
+    required String sessionId,
+    required int sequence,
+    required int elapsedMs,
+    required int durationMs,
+    required Uint8List wavBytes,
+    double? confidence,
+    int? questionIndex,
+  }) async {
+    recordedProctorEvents.add({
+      'attemptId': attemptId,
+      'type': 'speechActivity',
+      'sequence': sequence,
+      'audioBytes': wavBytes.length,
+    });
+  }
+
+  @override
+  Future<List<ProctoringCandidateSummary>> listJobProctoringSummary(
+    String jobId,
+  ) async => proctoringSummaries;
+
+  @override
+  Future<List<ProctorEventRecord>> listAttemptProctorEvents(
+    String attemptId,
+  ) async => proctorEvents;
+
+  @override
+  Future<Uint8List> downloadProctorEvidence(String storagePath) async =>
+      Uint8List(0);
+
+  @override
+  Future<void> reviewProctorEvent({
+    required String eventId,
+    required String outcome,
+    required String reason,
+  }) async => reviewedEvents.add((eventId, outcome, reason));
+
+  @override
+  Future<void> reviewCandidateProctoring({
+    required String attemptId,
+    required String outcome,
+    required String reason,
+  }) async => reviewedCandidates.add((attemptId, outcome, reason));
 }
 
 Widget fakeApp(FakeHiringApi api, Widget home) => ProviderScope(

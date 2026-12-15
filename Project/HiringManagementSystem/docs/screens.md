@@ -6,26 +6,29 @@
 
 Professional, calm, efficient and mobile-first. HR needs dense but readable lists and a fast review flow; candidates need clear next steps and a distraction-free exam. Avoid decorative effects on timed assessment screens. Use Material 3 components, predictable navigation, accessible interaction, and no desktop-only layouts. Build portrait-first but preserve usability and state under resizing/rotation. No hardcoded pixel widths or heights for long text.
 
-### Proposed design tokens
+### Design tokens (Estely-inspired Forest & Sage system, D034)
 
 | Token | Light | Dark |
 |---|---|---|
-| Primary | #1D4ED8 | #AFC6FF |
-| On primary | #FFFFFF | #08265F |
-| Background | #F6F8FC | #101623 |
-| Surface | #FFFFFF | #1B2434 |
-| Primary text | #142033 | #E9EEF8 |
-| Secondary text | #475569 | #B9C5D7 |
-| Outline | #CBD5E1 | #61718A |
-| Success text | #166534 | #91E6AE |
-| Warning text | #92400E | #FACC80 |
-| Error text | #B91C1C | #FCA5A5 |
+| Primary (Brand) | #1F332D | #A8D0BD |
+| On primary | #F3F6F2 | #0E1B17 |
+| Background (Canvas) | #EEF0ED | #0D1412 |
+| Surface | #FBFCFA | #151E1B |
+| Alt surface / pill track | #E4E8E4 | #1D2824 |
+| Sage container | #DCE6DF | #1F2C27 |
+| Primary text | #16241F | #ECF2EE |
+| Secondary text | #56645E | #A0AFA8 |
+| Outline / hairline | #D6DCD7 | #29352F |
+| Brand hero gradient (`brandGround`) | #1F332D → #0E1916 | #1F332D → #0E1916 |
+| Success text | #2C6A45 | #8DD0A5 |
+| Warning / gold text | #855A14 | #E3BA6A |
+| Error text | #AC3429 | #F09A8E |
 
-Validate final contrast and semantics; pair status color with text/icon. Use system font initially, no paid font. Typography: display 28/34, screen title 24/30, section 18/24, body 16/24, secondary 14/20, caption 12/16 (sp/line height). Spacing scale 4, 8, 12, 16, 24, 32. Screen padding 16 dp; 12–16 dp card radius; 48 dp minimum actionable target; shadows restrained. Use ThemeData/ColorScheme and shared semantic tokens. Light/dark/system preference; theme not changed unexpectedly during exam. Use standard icons, motion 120–220 ms optional, respect reduced motion.
+Validate final contrast and semantics; pair status color with text/icon. Use system font initially, no paid font. Typography: display 32/38 (w800, -0.8 tracking), screen title 26/31 (w800, -0.5 tracking), section 19/25 (w700), body 15.5/23 (w500), secondary 14/20 (w500), caption 12/16 (w600), with tabular figures for timers and scores. Spacing scale 4, 8, 12, 16, 20, 24, 32. Screen padding 16–20 dp; 20 dp card radius; 28 dp sheet radius; full-pill (`999 dp`) buttons, chips, and floating bottom navigation dock (`68 dp` tall, `34 dp` radius); 48 dp minimum actionable target (`54–56 dp` primary CTAs); hairline borders (`1 dp`) with restrained elevation. Use `ThemeData`/`ColorScheme`, `EstelyPalette`, and `AppSemanticColors`. Light/dark/system preference selectable in Account/Profile via segmented pill switcher; theme never changes unexpectedly during an exam. Motion uses ease-out cubic (`0.23, 1.0, 0.32, 1.0`) and respects reduced motion; zero decorative motion on active timed exam screens.
 
 ### Shared reusable components
 
-AppScaffold, role-specific navigation shell, primary/secondary buttons, FormField with errors, AsyncStateView (loading/empty/error/content), status chip, search/filter bar, applicant summary card, evidence card, timeline, confirmation sheet, notification row, question card, answer option, timer display, camera status, integrity event row, permission rationale, reconnect banner and accessible score summary. Each component has widget tests or is covered by screen tests. Do not build redundant component libraries.
+AppScaffold, role-specific floating pill navigation shell (`EstelyFloatingNavBar`), `EstelyBrandHeader`, `EstelySegmentedControl`, `EstelyTabHeader`, `EstelyIconBadge`, `EstelyGroupedPanel`/`EstelySettingsRow`, `EstelyMetricTile`, `EstelyCircleIconButton`, `EstelyTap`/`EstelyRise`, pill primary/secondary buttons (`AppPrimaryButton`), FormField with errors, `AsyncStateView` (loading/empty/error/content with `72 dp` sage empty icon circle), `StatusChip`, pill `SearchFilterBar`, applicant summary card, evidence card, timeline, confirmation sheet, notification row, question card, answer option, timer display, camera status, integrity event row, permission rationale, reconnect banner and accessible score summary. Each component has widget tests or is covered by screen tests. Do not build redundant component libraries.
 
 ## 2. Navigation model
 

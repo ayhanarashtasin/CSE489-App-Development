@@ -48,6 +48,8 @@ android {
         }
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("hiringRelease")
     }
+
+    buildTypes.getByName("release").proguardFile("proguard-rules.pro")
 }
 
 kotlin {
@@ -66,6 +68,7 @@ dependencies {
     implementation("androidx.camera:camera-core:$cameraXVersion")
     implementation("androidx.camera:camera-camera2:$cameraXVersion")
     implementation("androidx.camera:camera-lifecycle:$cameraXVersion")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
 
     testImplementation("junit:junit:4.13.2")
 }

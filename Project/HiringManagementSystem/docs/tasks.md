@@ -69,7 +69,7 @@ Exit M3: native security and permissions verified on physical Android. Any untes
 |---|---|---|
 | A028 / P1 / PARTIAL | A027 | **CameraX capture.** Native front preview and bounded ImageAnalysis, rotation/format, executor, finally close ImageProxy, health and stop on background/revoke/end. Use fake analyzer first. Physical test 20 cycles and no camera in other screens. |
 | A029 / P1 / BLOCKED | A028 | **Model approval and runtime.** Research exact lightweight detector/VAD artifacts and licenses, owner approval, verified hash/opset/shapes and compatible ORT Android build; reference vectors/fixtures. No model download/bundling before approval. Mark BLOCKED if license/asset missing; fake outputs allowed only in labeled demo. |
-| A030 / P1 / BLOCKED | A028,A029 | **Visual inference.** Camera preprocessing, approved ORT detector, correct class map/output decode, NMS only if needed, person/phone signals and obstruction health. Compare expected reference outputs; real-device latency/accuracy evidence, bounded queue; no identity/gaze/emotion inference. |
+| A030 / P1 / PARTIAL | A028,A029 | **Visual inference.** Camera preprocessing, approved ORT detector, correct class map/output decode, NMS only if needed, person/phone signals and obstruction health. Compare expected reference outputs; real-device latency/accuracy evidence, bounded queue; no identity/gaze/emotion inference. |
 | A031 / P1 / PARTIAL | A027,A029 | **AudioRecord & VAD.** Disclosed native PCM capture, model-specific window/state, voice activity metadata, stop on loss/background/end. No saved raw audio/transcription. Test silent/noisy/consented speech, permission revoke, model unavailable, actual hardware cleanup. |
 | A032 / P1 / DONE | A026,A030,A031 | **Incident aggregation.** Canonical event schema, persistence thresholds, cooldown, bounded queue/dedup, health gap reporting, synthetic metadata fixtures. Unit tests single false frame, repeated events, overflow, stale session. No automatic cheating score. |
 | A033 / P1 / PARTIAL | A032 | **Exam integration.** Wire native preflight, active sensor session, degraded state, recovery, stop/release in finally, candidate status indicator. Integration/device tests permission revoke, network, background, submit, no capture beyond session; model unavailability explicit. |
@@ -83,7 +83,7 @@ Exit M4: approved models and measured inference behavior, native lifecycle and h
 |---|---|---|
 | A035 / P0 / DONE | A023,A027,A034 | **Automated regression suite.** Domain/provider/data/widget/native tests and integration campaign, failure paths, scoring and review separation; no failing analyze or required test. Test mock-only build labels and synthetic assets. If approved reduced demo, revise dependency explicitly and record exclusions. |
 | A036 / P0 / PARTIAL | A035 | **Security/privacy/accessibility audit.** Review merged manifest, logs/files/backups, unauthorized routes, invalid PDF/links, no secrets/raw capture, permission denial, reset and TalkBack/large text/dark mode. Record findings and fixes; no real data. |
-| A037 / P1 / BLOCKED | A035,A036 | **Performance and model evaluation.** Physical low-/mid-range device 30-min soak, PSS/latency/battery/thermal/coverage, 20 cycles, held-out precision/recall/false events and model version/hash. Record actual results and target misses, adapt or block AI claim. Reduced demo excludes model metrics only with explicit approval. |
+| A037 / P1 / PARTIAL | A035,A036 | **Performance and model evaluation.** Physical low-/mid-range device 30-min soak, PSS/latency/battery/thermal/coverage, 20 cycles, held-out precision/recall/false events and model version/hash. Record actual results and target misses, adapt or block AI claim. Reduced demo excludes model metrics only with explicit approval. |
 | A038 / P0 / PARTIAL | A036,A037 | **Android demo build.** Debug APK or authorized demo release candidate, install/run smoke on supported devices, signing/ABI/SDK checks, no live integration or secrets; record artifact path/checksum and build type. Optional demo AAB build with proper signing if requested. No Play Store publish. |
 | A039 / P0 / DONE | A038 | **Final handover.** Reconcile docs, task evidence, resolved versions, decisions, limitations, install/run steps and next integration work; demonstrate complete mock flow. Explicitly label any blocked production capability and reduced scope. Owner verifies acceptance. |
 
@@ -679,6 +679,73 @@ Remaining: delete synthetic live data (tool/cleanup_live_smoke.sql needs owner
   device run; a custom domain for the form site; screening is skipped for image-only
   CVs (no OCR); prompt injection inside a CV cannot be fully prevented, so evidence
   quotes must be verbatim and HR sees them; applicant list loads up to 300 rows.
+```
+
+```text
+Task ID: A030 / A031 / A037 — detection speed and accuracy (rules-v2)
+Status: A030 PARTIAL, A031 PARTIAL, A037 PARTIAL (live staged-scene and soak runs pending)
+Date / agent session: 2026-12-13, Claude Code
+Changed files: android/app/src/main/kotlin/.../secure_exam/{OnnxVisionDetector,
+  CameraCaptureController,IncidentAggregator,AudioVadController,SecureExamBridge,
+  SnapshotEncoder,SileroVadEvaluator,VisionBenchmark}.kt; SecureExamNativeTest.kt;
+  lib/features/hiring/presentation/candidate_exams_screen.dart;
+  lib/shared/domain/proctoring_models.dart; test/exam_proctoring_system_test.dart;
+  tool/vision_eval/*.py; ai-proctoring.md; workflow.md (D035)
+Acceptance criteria checked: correct class map and output decode (raw BGR input
+  confirmed: legacy RGB/ImageNet input gives zero detections); several phones kept
+  and counted; one noisy frame neither raises nor cancels an event; speech pauses
+  <= 500 ms merged; evidence boxes every detection; bounded queue and cooldown kept;
+  no new event types; no raw frames or audio in logs or payloads.
+Commands and actual exit codes:
+  - android: gradlew.bat :app:testDebugUnitTest --max-workers=2 -> 0 (18/18)
+  - flutter analyze --no-pub -> 0 (no issues)
+  - flutter test --no-pub test/exam_proctoring_system_test.dart -> 0 (9/9)
+  - flutter test --no-pub -> 0 (87 passed, 1 gated skip)
+  - flutter build apk --debug --target-platform android-arm64 (connected defines) -> 0
+Automated tests and results: JUnit 18 passed (decoder nesting/multi-phone/counting,
+  phone fast + sustained paths, escalation, missed frames, no-person tolerance,
+  speech hysteresis, scheduler, D032 clip confirmation signal and budget); widget
+  test for counts and the alert-only voice signal passed.
+Physical device / API / build / observed behavior: Pixel 6 Pro, Android 17 (SDK 37),
+  arm64. Synthetic-frame benchmark with the app in the /background CPU set (little
+  cores): old per-frame path p50 444 ms, new p50 294 ms; preprocessing 55 -> 28 ms;
+  CPU 2 threads 425 ms, XNNPACK 4 threads 354 ms. Offline COCO val2017 (793 images):
+  large/medium phone recall per frame 52%/34% -> 77%/56%, phone-free false-image
+  rate 0.2% -> 1.0% (2.0% with phone-like objects), false multi-person 5.8% -> 2.6%.
+  4/8 fps are targets; at 294 ms per frame the duty budget gives ~1.4/2.7 fps.
+Blockers or remaining limitations: foreground exam latency and fps, a foreground
+  benchmark (log.tag.HrProctorBenchRun), staged scenes (one and two phones, second
+  person, speech, quiet room, no-phone clutter) and the 30-minute soak still need a
+  live run on the device; small phones remain weak for YOLOX-Nano; a larger model
+  needs owner approval (A029). D032 clip capture is unchanged.
+Decision IDs / spec updates: D035; ai-proctoring.md sections 3–6 and 9.
+Next ready task: owner live retest of A030/A031 scenes, then A037 soak.
+```
+
+```text
+Task ID: A033 / A030 — instant live detection badge (D036)
+Status: A033 PARTIAL, A030 PARTIAL (owner live retest of the badge pending)
+Date / agent session: 2026-12-13, Claude Code
+Changed files: android/.../secure_exam/{LiveDetectionTracker (new), SecureExamBridge,
+  CameraCaptureController}.kt; SecureExamNativeTest.kt;
+  lib/features/hiring/presentation/{live_proctor_status (new),
+  candidate_exams_screen, connected_exam_preflight_screen}.dart;
+  test/exam_proctoring_system_test.dart; ai-proctoring.md; workflow.md
+Acceptance criteria checked: phone badge after one strong frame or two hits, people
+  after one frame, nobody/covered after two frames, speaking after ~100 ms; sent
+  only on change; no cooldown; reset on sensor restart; never recorded, uploaded or
+  counted as a flag; recorded rules-v2 incidents unchanged.
+Commands and actual exit codes:
+  - android: gradlew.bat :app:testDebugUnitTest --max-workers=2 -> 0 (22/22)
+  - flutter analyze --no-pub -> 0 (no issues)
+  - flutter test --no-pub -> 0 (88 passed, 1 gated skip)
+Physical device / API / build / observed behavior: owner's foreground exam run on the
+  rules-v2 build (Pixel 6 Pro): ~87 ms per frame, 4.3–5.0 fps, thermal LIGHT,
+  "better than before, not instant". Badge build to be retested by the owner.
+Blockers or remaining limitations: live badge latency still to be observed; staged
+  scenes, clutter scene and 30-minute soak (A037) remain open.
+Decision IDs / spec updates: D036; ai-proctoring.md sections 3, 6, 7.
+Next ready task: owner retest of badge latency and staged scenes.
 ```
 
 ## 11. Future work register (not current tasks)

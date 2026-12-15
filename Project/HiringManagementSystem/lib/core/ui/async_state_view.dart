@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
 
-/// Calm, non-shimmer skeleton placeholder for loading lists/cards.
+/// Calm, non-shimmer Estely skeleton placeholder for loading lists/cards.
 class SkeletonList extends StatelessWidget {
   const SkeletonList({this.itemCount = 3, super.key});
 
@@ -10,11 +10,16 @@ class SkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fill = Theme.of(context).colorScheme.surfaceContainerHigh;
+    final fill = context.estely.surfaceAlt;
     return Semantics(
       label: 'Loading content',
       child: ListView.separated(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.space20,
+          AppSpacing.lg,
+          AppSpacing.space20,
+          104,
+        ),
         itemCount: itemCount,
         separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
         itemBuilder: (context, index) => Card(
@@ -28,7 +33,7 @@ class SkeletonList extends StatelessWidget {
                   width: 180,
                   decoration: BoxDecoration(
                     color: fill,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -37,7 +42,7 @@ class SkeletonList extends StatelessWidget {
                   width: double.infinity,
                   decoration: BoxDecoration(
                     color: fill,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -46,7 +51,7 @@ class SkeletonList extends StatelessWidget {
                   width: 140,
                   decoration: BoxDecoration(
                     color: fill,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
               ],
@@ -58,7 +63,7 @@ class SkeletonList extends StatelessWidget {
   }
 }
 
-/// Unified loading / empty / error / content view.
+/// Unified loading / empty / error / content view with Estely `72dp` empty icon circle.
 class AsyncStateView<T> extends StatelessWidget {
   const AsyncStateView({
     required this.isLoading,
@@ -87,6 +92,7 @@ class AsyncStateView<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final estely = context.estely;
     if (isLoading && data == null) {
       return const SkeletonList();
     }
@@ -97,12 +103,20 @@ class AsyncStateView<T> extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(
-                Icons.error_outline,
-                size: 44,
-                color: Theme.of(context).colorScheme.error,
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: context.semanticColors.errorContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.error_outline,
+                  size: 34,
+                  color: context.semanticColors.error,
+                ),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.lg),
               Text(
                 errorMessage!,
                 textAlign: TextAlign.center,
@@ -125,16 +139,27 @@ class AsyncStateView<T> extends StatelessWidget {
     if (value == null || (isEmpty != null && isEmpty!(value))) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl,
+            vertical: 40,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(
-                Icons.inbox_outlined,
-                size: 44,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: estely.sage,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.inbox_outlined,
+                  size: 32,
+                  color: estely.brand,
+                ),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.lg),
               Text(
                 emptyTitle,
                 textAlign: TextAlign.center,

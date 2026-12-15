@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/failure.dart';
+import '../../../core/ui/estely_components.dart';
 import '../data/supabase_auth_repository.dart';
 
-/// Sign-in for HR and candidates, plus company (HR) account creation (D021).
-///
-/// Candidates never create accounts here: their exam login arrives by email
-/// after HR shortlists them.
+/// Sign-in for HR and candidates, plus company (HR) account creation (D021),
+/// styled after Estely's dark-forest hero header + rising 28dp rounded sheet.
 class EmailSignInScreen extends StatefulWidget {
   const EmailSignInScreen({
     required this.onSignIn,
@@ -108,195 +107,307 @@ class _EmailSignInScreenState extends State<EmailSignInScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final estely = context.estely;
     final canCreate = widget.onSignUp != null;
     final creating = _creatingAccount && canCreate;
     final title = creating ? 'Create company account' : 'Sign in';
     final busyLabel = creating ? 'Creating account…' : 'Signing in…';
     final notice = _info ?? widget.notice;
+    final canPop = Navigator.of(context).canPop();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('GradGate')),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              children: [
-                Text(title, style: theme.textTheme.headlineSmall),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  creating
-                      ? 'For employers. You become the HR manager of your company and can invite your team later.'
-                      : 'Candidates: use the login ID and temporary password from your exam invitation email.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            EstelyBrandHeader(
+              brandTitle: 'GradGate',
+              leading: canPop
+                  ? EstelyCircleIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      tooltip: 'Back',
+                      translucent: true,
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    )
+                  : null,
+              headline: creating
+                  ? 'Launch your hiring pipeline in minutes'
+                  : 'Your hiring & exam workspace is ready',
+            ),
+            Transform.translate(
+              offset: const Offset(0, -24),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: estely.bg,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppSpacing.sheetRadius),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                if (notice != null) ...[
-                  Semantics(liveRegion: true, child: Text(notice)),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                AutofillGroup(
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (creating) ...[
-                          TextFormField(
-                            controller: _fullName,
-                            readOnly: _submitting,
-                            decoration: const InputDecoration(
-                              labelText: 'Full name',
-                            ),
-                            textCapitalization: TextCapitalization.words,
-                            autofillHints: const [AutofillHints.name],
-                            textInputAction: TextInputAction.next,
-                            validator: (value) =>
-                                (value?.trim().length ?? 0) < 2
-                                ? 'Enter your full name.'
-                                : null,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          TextFormField(
-                            controller: _company,
-                            readOnly: _submitting,
-                            decoration: const InputDecoration(
-                              labelText: 'Company name',
-                            ),
-                            textCapitalization: TextCapitalization.words,
-                            autofillHints: const [
-                              AutofillHints.organizationName,
-                            ],
-                            textInputAction: TextInputAction.next,
-                            validator: (value) =>
-                                (value?.trim().length ?? 0) < 2
-                                ? 'Enter your company name.'
-                                : null,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                        ],
-                        TextFormField(
-                          controller: _email,
-                          readOnly: _submitting,
-                          decoration: InputDecoration(
-                            labelText: creating ? 'Work email' : 'Email',
-                          ),
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          autofillHints: [
-                            creating
-                                ? AutofillHints.email
-                                : AutofillHints.username,
-                          ],
-                          autocorrect: false,
-                          validator: (value) =>
-                              value == null || !value.trim().contains('@')
-                              ? 'Enter your email address.'
-                              : null,
+                child: SafeArea(
+                  top: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.space20,
+                          AppSpacing.xl,
+                          AppSpacing.space20,
+                          AppSpacing.xl,
                         ),
-                        const SizedBox(height: AppSpacing.md),
-                        TextFormField(
-                          controller: _password,
-                          readOnly: _submitting,
-                          decoration: InputDecoration(
-                            labelText: 'Password',
-                            helperText: creating
-                                ? 'At least ${EmailSignInScreen.minPasswordLength} characters.'
-                                : null,
-                            suffixIcon: IconButton(
-                              tooltip: _obscurePassword
-                                  ? 'Show password'
-                                  : 'Hide password',
-                              onPressed: () => setState(
-                                () => _obscurePassword = !_obscurePassword,
-                              ),
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
-                            ),
-                          ),
-                          obscureText: _obscurePassword,
-                          enableSuggestions: false,
-                          autocorrect: false,
-                          autofillHints: [
-                            creating
-                                ? AutofillHints.newPassword
-                                : AutofillHints.password,
-                          ],
-                          textInputAction: creating
-                              ? TextInputAction.next
-                              : TextInputAction.done,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Enter your password.';
-                            }
-                            if (creating &&
-                                value.length <
-                                    EmailSignInScreen.minPasswordLength) {
-                              return 'Use at least ${EmailSignInScreen.minPasswordLength} characters.';
-                            }
-                            return null;
-                          },
-                          onFieldSubmitted: creating ? null : (_) => _submit(),
-                        ),
-                        if (creating) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          TextFormField(
-                            controller: _confirmPassword,
-                            readOnly: _submitting,
-                            decoration: const InputDecoration(
-                              labelText: 'Confirm password',
-                            ),
-                            obscureText: _obscurePassword,
-                            enableSuggestions: false,
-                            autocorrect: false,
-                            autofillHints: const [AutofillHints.newPassword],
-                            textInputAction: TextInputAction.done,
-                            validator: (value) => value != _password.text
-                                ? 'Passwords do not match.'
-                                : null,
-                            onFieldSubmitted: (_) => _submit(),
-                          ),
-                        ],
-                        if (_error case final message?) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              message,
-                              style: TextStyle(color: theme.colorScheme.error),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: AppSpacing.lg),
-                        FilledButton(
-                          onPressed: _submitting ? null : _submit,
-                          child: Text(_submitting ? busyLabel : title),
-                        ),
-                        if (canCreate) ...[
-                          const SizedBox(height: AppSpacing.sm),
-                          TextButton(
-                            onPressed: _submitting ? null : _toggleMode,
-                            child: Text(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Text(title, style: theme.textTheme.headlineSmall),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
                               creating
-                                  ? 'Already have an account? Sign in'
-                                  : 'Hiring? Create a company account',
+                                  ? 'For employers. You become the HR manager of your company and can invite your team later.'
+                                  : 'Candidates: use the login ID and temporary password from your exam invitation email.',
+                              style: theme.textTheme.bodyMedium,
                             ),
-                          ),
-                        ],
-                      ],
+                            const SizedBox(height: AppSpacing.lg),
+                            if (notice != null) ...<Widget>[
+                              Semantics(
+                                liveRegion: true,
+                                child: Container(
+                                  padding: const EdgeInsets.all(AppSpacing.md),
+                                  decoration: BoxDecoration(
+                                    color: estely.sage,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: estely.line),
+                                  ),
+                                  child: Text(
+                                    notice,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: estely.ink,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                            ],
+                            AutofillGroup(
+                              child: Form(
+                                key: _formKey,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: <Widget>[
+                                    if (creating) ...<Widget>[
+                                      TextFormField(
+                                        controller: _fullName,
+                                        readOnly: _submitting,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Full name',
+                                          prefixIcon: Icon(
+                                            Icons.person_outline_rounded,
+                                          ),
+                                        ),
+                                        textCapitalization:
+                                            TextCapitalization.words,
+                                        autofillHints: const [
+                                          AutofillHints.name,
+                                        ],
+                                        textInputAction: TextInputAction.next,
+                                        validator: (value) =>
+                                            (value?.trim().length ?? 0) < 2
+                                            ? 'Enter your full name.'
+                                            : null,
+                                      ),
+                                      const SizedBox(height: AppSpacing.md),
+                                      TextFormField(
+                                        controller: _company,
+                                        readOnly: _submitting,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Company name',
+                                          prefixIcon: Icon(
+                                            Icons.business_outlined,
+                                          ),
+                                        ),
+                                        textCapitalization:
+                                            TextCapitalization.words,
+                                        autofillHints: const [
+                                          AutofillHints.organizationName,
+                                        ],
+                                        textInputAction: TextInputAction.next,
+                                        validator: (value) =>
+                                            (value?.trim().length ?? 0) < 2
+                                            ? 'Enter your company name.'
+                                            : null,
+                                      ),
+                                      const SizedBox(height: AppSpacing.md),
+                                    ],
+                                    TextFormField(
+                                      controller: _email,
+                                      readOnly: _submitting,
+                                      decoration: InputDecoration(
+                                        labelText: creating
+                                            ? 'Work email'
+                                            : 'Email',
+                                        prefixIcon: const Icon(
+                                          Icons.mail_outline_rounded,
+                                        ),
+                                      ),
+                                      keyboardType: TextInputType.emailAddress,
+                                      textInputAction: TextInputAction.next,
+                                      autofillHints: <String>[
+                                        creating
+                                            ? AutofillHints.email
+                                            : AutofillHints.username,
+                                      ],
+                                      autocorrect: false,
+                                      validator: (value) =>
+                                          value == null ||
+                                              !value.trim().contains('@')
+                                          ? 'Enter your email address.'
+                                          : null,
+                                    ),
+                                    const SizedBox(height: AppSpacing.md),
+                                    TextFormField(
+                                      controller: _password,
+                                      readOnly: _submitting,
+                                      decoration: InputDecoration(
+                                        labelText: 'Password',
+                                        prefixIcon: const Icon(
+                                          Icons.lock_outline_rounded,
+                                        ),
+                                        helperText: creating
+                                            ? 'At least ${EmailSignInScreen.minPasswordLength} characters.'
+                                            : null,
+                                        suffixIcon: IconButton(
+                                          tooltip: _obscurePassword
+                                              ? 'Show password'
+                                              : 'Hide password',
+                                          onPressed: () => setState(
+                                            () => _obscurePassword =
+                                                !_obscurePassword,
+                                          ),
+                                          icon: Icon(
+                                            _obscurePassword
+                                                ? Icons.visibility_outlined
+                                                : Icons.visibility_off_outlined,
+                                          ),
+                                        ),
+                                      ),
+                                      obscureText: _obscurePassword,
+                                      enableSuggestions: false,
+                                      autocorrect: false,
+                                      autofillHints: <String>[
+                                        creating
+                                            ? AutofillHints.newPassword
+                                            : AutofillHints.password,
+                                      ],
+                                      textInputAction: creating
+                                          ? TextInputAction.next
+                                          : TextInputAction.done,
+                                      validator: (value) {
+                                        if (value == null || value.isEmpty) {
+                                          return 'Enter your password.';
+                                        }
+                                        if (creating &&
+                                            value.length <
+                                                EmailSignInScreen
+                                                    .minPasswordLength) {
+                                          return 'Use at least ${EmailSignInScreen.minPasswordLength} characters.';
+                                        }
+                                        return null;
+                                      },
+                                      onFieldSubmitted: creating
+                                          ? null
+                                          : (_) => _submit(),
+                                    ),
+                                    if (creating) ...<Widget>[
+                                      const SizedBox(height: AppSpacing.md),
+                                      TextFormField(
+                                        controller: _confirmPassword,
+                                        readOnly: _submitting,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Confirm password',
+                                          prefixIcon: Icon(
+                                            Icons.lock_outline_rounded,
+                                          ),
+                                        ),
+                                        obscureText: _obscurePassword,
+                                        enableSuggestions: false,
+                                        autocorrect: false,
+                                        autofillHints: const [
+                                          AutofillHints.newPassword,
+                                        ],
+                                        textInputAction: TextInputAction.done,
+                                        validator: (value) =>
+                                            value != _password.text
+                                            ? 'Passwords do not match.'
+                                            : null,
+                                        onFieldSubmitted: (_) => _submit(),
+                                      ),
+                                    ],
+                                    if (_error case final message?) ...<Widget>[
+                                      const SizedBox(height: AppSpacing.md),
+                                      Semantics(
+                                        liveRegion: true,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(
+                                            AppSpacing.md,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: context
+                                                .semanticColors
+                                                .errorContainer,
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            message,
+                                            style: TextStyle(
+                                              color:
+                                                  context.semanticColors.error,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: AppSpacing.xl),
+                                    FilledButton(
+                                      onPressed: _submitting ? null : _submit,
+                                      style: FilledButton.styleFrom(
+                                        minimumSize: const Size(
+                                          double.infinity,
+                                          AppSpacing.buttonHeight,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        _submitting ? busyLabel : title,
+                                      ),
+                                    ),
+                                    if (canCreate) ...<Widget>[
+                                      const SizedBox(height: AppSpacing.md),
+                                      TextButton(
+                                        onPressed: _submitting
+                                            ? null
+                                            : _toggleMode,
+                                        child: Text(
+                                          creating
+                                              ? 'Already have an account? Sign in'
+                                              : 'Hiring? Create a company account',
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

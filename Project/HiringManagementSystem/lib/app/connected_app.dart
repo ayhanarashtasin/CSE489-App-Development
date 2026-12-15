@@ -17,13 +17,25 @@ class ConnectedRecruitmentApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(connectedSessionProvider);
     final controller = ref.read(connectedSessionProvider.notifier);
+    final themeMode = ref.watch(themeModeProvider);
+
+    final signedIn = session.asData?.value;
+    final appKey = signedIn == null
+        ? ValueKey<Object>(session.hasError ? 'error' : 'signed_out')
+        : ValueKey<Object>((
+            signedIn.userId,
+            signedIn.role,
+            signedIn.needsCompanySetup,
+            signedIn.organizationId,
+          ));
 
     return MaterialApp(
-      key: ValueKey(session.asData?.value),
+      key: appKey,
       title: 'GradGate',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
+      themeMode: themeMode,
       home: switch (session) {
         AsyncData(:final value) => switch (value) {
           null => Builder(
@@ -61,28 +73,72 @@ class ConnectedRecruitmentApp extends ConsumerWidget {
             onSignOut: controller.signOut,
           ),
         },
-        AsyncError(:final error) => Scaffold(
-          appBar: AppBar(title: const Text('GradGate')),
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              children: [
-                Text(
-                  error is AppFailure ? error.message : 'Could not verify your session. Check your connection and try again.',
-                ),
-                const SizedBox(height: AppSpacing.md),
-                FilledButton(
-                  onPressed: controller.retry,
-                  child: const Text('Retry'),
-                ),
-                if (ref.watch(supabaseAuthRepositoryProvider).hasValue)
-                  TextButton(
-                    onPressed: controller.signOut,
-                    child: const Text('Sign out'),
+        AsyncError(:final error) => Builder(
+          builder: (context) {
+            final estely = context.estely;
+            final theme = Theme.of(context);
+            return Scaffold(
+              appBar: AppBar(title: const Text('GradGate')),
+              body: SafeArea(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      children: [
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.xl),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Center(
+                                  child: Container(
+                                    width: 64,
+                                    height: 64,
+                                    decoration: BoxDecoration(
+                                      color: estely.sage,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.cloud_off_outlined,
+                                      size: 30,
+                                      color: estely.brand,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.lg),
+                                Text(
+                                  error is AppFailure ? error.message : 'Could not verify your session. Check your connection and try again.',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodyLarge,
+                                ),
+                                const SizedBox(height: AppSpacing.xl),
+                                FilledButton(
+                                  onPressed: controller.retry,
+                                  child: const Text('Retry'),
+                                ),
+                                if (ref
+                                    .watch(supabaseAuthRepositoryProvider)
+                                    .hasValue) ...[
+                                  const SizedBox(height: AppSpacing.sm),
+                                  TextButton(
+                                    onPressed: controller.signOut,
+                                    child: const Text('Sign out'),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-              ],
-            ),
-          ),
+                ),
+              ),
+            );
+          },
         ),
         _ => const Scaffold(
           body: Center(

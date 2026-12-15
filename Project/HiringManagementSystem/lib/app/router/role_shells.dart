@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/ui/estely_components.dart';
 import '../../features/auth/application/session_controller.dart';
 import '../providers/core_providers.dart';
+import '../theme/app_theme.dart';
 
 /// Persistent demo indicator banner shown whenever [AppConfig.isDemo] is true.
 class DemoModeBanner extends ConsumerWidget {
@@ -15,20 +17,17 @@ class DemoModeBanner extends ConsumerWidget {
     final session = ref.watch(sessionControllerProvider).session;
     if (!config.isDemo) return const SizedBox.shrink();
     final theme = Theme.of(context);
+    final estely = context.estely;
 
     return Material(
-      color: theme.colorScheme.secondaryContainer,
+      color: estely.sage,
       child: Semantics(
         label: 'Offline demo mode active',
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           child: Row(
             children: <Widget>[
-              Icon(
-                Icons.science_outlined,
-                size: 16,
-                color: theme.colorScheme.onSecondaryContainer,
-              ),
+              Icon(Icons.science_outlined, size: 16, color: estely.brand),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -36,7 +35,7 @@ class DemoModeBanner extends ConsumerWidget {
                       ? 'DEMO MODE • Synthetic data only'
                       : 'DEMO • ${session.displayName} (${session.role.name})',
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSecondaryContainer,
+                    color: estely.ink,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -58,37 +57,38 @@ class CandidateShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       body: Column(
         children: <Widget>[
           const SafeArea(bottom: false, child: DemoModeBanner()),
           Expanded(child: navigationShell),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: EstelyFloatingNavBar(
         selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (index) => navigationShell.goBranch(
+        onSelected: (index) => navigationShell.goBranch(
           index,
           initialLocation: index == navigationShell.currentIndex,
         ),
-        destinations: const <NavigationDestination>[
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+        items: const <EstelyNavItem>[
+          EstelyNavItem(
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home_rounded,
             label: 'Home',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.work_outline),
-            selectedIcon: Icon(Icons.work),
+          EstelyNavItem(
+            icon: Icons.work_outline_rounded,
+            selectedIcon: Icons.work_rounded,
             label: 'Jobs',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.assignment_outlined),
-            selectedIcon: Icon(Icons.assignment),
+          EstelyNavItem(
+            icon: Icons.assignment_outlined,
+            selectedIcon: Icons.assignment_rounded,
             label: 'Applications',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
+          EstelyNavItem(
+            icon: Icons.person_outline_rounded,
+            selectedIcon: Icons.person_rounded,
             label: 'Profile',
           ),
         ],
@@ -106,37 +106,38 @@ class HrShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       body: Column(
         children: <Widget>[
           const SafeArea(bottom: false, child: DemoModeBanner()),
           Expanded(child: navigationShell),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: EstelyFloatingNavBar(
         selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (index) => navigationShell.goBranch(
+        onSelected: (index) => navigationShell.goBranch(
           index,
           initialLocation: index == navigationShell.currentIndex,
         ),
-        destinations: const <NavigationDestination>[
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
+        items: const <EstelyNavItem>[
+          EstelyNavItem(
+            icon: Icons.dashboard_outlined,
+            selectedIcon: Icons.dashboard_rounded,
             label: 'Overview',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.business_center_outlined),
-            selectedIcon: Icon(Icons.business_center),
+          EstelyNavItem(
+            icon: Icons.business_center_outlined,
+            selectedIcon: Icons.business_center_rounded,
             label: 'Jobs',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.quiz_outlined),
-            selectedIcon: Icon(Icons.quiz),
+          EstelyNavItem(
+            icon: Icons.quiz_outlined,
+            selectedIcon: Icons.quiz_rounded,
             label: 'Assessments',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.tune_outlined),
-            selectedIcon: Icon(Icons.tune),
+          EstelyNavItem(
+            icon: Icons.tune_outlined,
+            selectedIcon: Icons.tune_rounded,
             label: 'More',
           ),
         ],
@@ -167,12 +168,20 @@ class RouteErrorScreen extends ConsumerWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                Icon(
-                  Icons.link_off_rounded,
-                  size: 48,
-                  color: Theme.of(context).colorScheme.error,
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: context.semanticColors.errorContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.link_off_rounded,
+                    size: 34,
+                    color: context.semanticColors.error,
+                  ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 Text(
                   message ?? 'The requested link is invalid or unavailable.',
                   textAlign: TextAlign.center,

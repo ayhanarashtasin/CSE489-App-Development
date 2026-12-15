@@ -113,7 +113,7 @@ Invoke-Supabase @('db', 'push', '--remote')
 }
 
 Write-Host 'Step 4/5: Deploy Edge Functions.'
-foreach ($function in @('invite-candidates', 'screen-application', 'public-jobs')) {
+foreach ($function in @('invite-candidates', 'screen-application', 'public-jobs', 'transcribe-proctor-audio', 'extract-mcq-question')) {
   Invoke-Supabase @('functions', 'deploy', $function, '--project-ref', $projectRef, '--use-api', '--no-verify-jwt')
   if ($LASTEXITCODE -ne 0) {
     Stop-WithMessage "Deploying $function failed."
@@ -121,13 +121,13 @@ foreach ($function in @('invite-candidates', 'screen-application', 'public-jobs'
 }
 
 Write-Host 'Step 5/5: Email settings.'
-$emailKeys = @('GROQ_API_KEY', 'GROQ_MODEL', 'RESEND_API_KEY', 'EMAIL_FROM', 'APP_DOWNLOAD_URL')
+$emailKeys = @('GROQ_API_KEY', 'GROQ_MODEL', 'GROQ_WHISPER_MODEL', 'GROQ_VISION_MODEL', 'GMAIL_SCRIPT_URL', 'GMAIL_SCRIPT_SECRET', 'BREVO_API_KEY', 'RESEND_API_KEY', 'EMAIL_FROM', 'APP_DOWNLOAD_URL')
 $emailLines = @($emailKeys | Where-Object { $envValues[$_] } | ForEach-Object { "$_=$($envValues[$_])" })
 if (-not $envValues['GROQ_API_KEY']) {
   Write-Host '  GROQ_API_KEY not in .env: applications are collected but not AI-screened.' -ForegroundColor Yellow
 }
-if (-not $envValues['RESEND_API_KEY']) {
-  Write-Host '  RESEND_API_KEY not in .env: invitations show the temporary login to HR instead of emailing it.' -ForegroundColor Yellow
+if (-not $envValues['GMAIL_SCRIPT_URL'] -and -not $envValues['BREVO_API_KEY'] -and -not $envValues['RESEND_API_KEY']) {
+  Write-Host '  No email provider in .env: invitations show the temporary login to HR instead of emailing it.' -ForegroundColor Yellow
 }
 if ($emailLines.Count -gt 0) {
   $tmp = New-TemporaryFile

@@ -4,7 +4,7 @@ import '../../app/theme/app_theme.dart';
 
 enum StatusTone { neutral, info, success, warning, error }
 
-/// Accessible status chip pairing color, icon, and text (never color-only).
+/// Accessible Estely pill status chip pairing color, icon, and text (never color-only).
 class StatusChip extends StatelessWidget {
   const StatusChip({
     required this.label,
@@ -53,21 +53,21 @@ class StatusChip extends StatelessWidget {
       excludeSemantics: true,
       label: 'Status: $label',
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(icon ?? defaultIcon, size: 15, color: fg),
-            const SizedBox(width: 6),
+            Icon(icon ?? defaultIcon, size: 14, color: fg),
+            const SizedBox(width: 5),
             Flexible(
               child: Text(
                 label,
                 style: Theme.of(context).textTheme.labelMedium
-                    ?.copyWith(color: fg, fontWeight: FontWeight.w600),
+                    ?.copyWith(color: fg, fontWeight: FontWeight.w700),
                 overflow: TextOverflow.ellipsis,
               ),
             ),

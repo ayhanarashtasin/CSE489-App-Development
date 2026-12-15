@@ -161,27 +161,30 @@ class _ScreeningPanelState extends ConsumerState<ScreeningPanel> {
     }
   }
 
-  List<Widget> _rules(ThemeData theme, ScreeningDetail detail) => [
-    if (detail.rules.isNotEmpty) ...[
-      const SizedBox(height: AppSpacing.md),
-      Text('Your rules', style: theme.textTheme.titleSmall),
-      for (final rule in detail.rules)
-        ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(
-            rule.passed ? Icons.check_circle : Icons.cancel_outlined,
-            color: rule.passed ? Colors.green : theme.colorScheme.error,
+  List<Widget> _rules(ThemeData theme, ScreeningDetail detail) {
+    final semantic = context.semanticColors;
+    return [
+      if (detail.rules.isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.md),
+        Text('Your rules', style: theme.textTheme.titleSmall),
+        for (final rule in detail.rules)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              rule.passed ? Icons.check_circle : Icons.cancel_outlined,
+              color: rule.passed ? semantic.success : semantic.error,
+            ),
+            title: Text(rule.label),
+            subtitle: Text(
+              rule.value == null
+                  ? 'No answer given'
+                  : 'Applicant answered: ${rule.value}',
+            ),
           ),
-          title: Text(rule.label),
-          subtitle: Text(
-            rule.value == null
-                ? 'No answer given'
-                : 'Applicant answered: ${rule.value}',
-          ),
-        ),
-    ],
-  ];
+      ],
+    ];
+  }
 
   Widget _done(ThemeData theme, ScreeningDetail detail) {
     final score = detail.score;
@@ -202,13 +205,28 @@ class _ScreeningPanelState extends ConsumerState<ScreeningPanel> {
           children: [
             Semantics(
               label: 'Match score ${score ?? 'not available'} percent',
-              child: Text(
-                score == null ? '—' : '$score%',
-                style: theme.textTheme.displaySmall?.copyWith(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
                   color: recommended
-                      ? Colors.green.shade700
-                      : theme.colorScheme.onSurface,
-                  fontWeight: FontWeight.w700,
+                      ? context.semanticColors.successContainer
+                      : context.estely.sage,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  score == null ? '—' : '$score%',
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    color: recommended
+                        ? context.semanticColors.success
+                        : context.estely.ink,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -294,25 +312,26 @@ class _ScreeningPanelState extends ConsumerState<ScreeningPanel> {
   }
 
   Widget _finding(ThemeData theme, ScreeningFinding finding) {
+    final semantic = context.semanticColors;
     final (icon, color, caption) = switch (finding.status) {
       FindingStatus.evidenced => (
         Icons.check_circle,
-        Colors.green.shade700,
+        semantic.success,
         'Evidence found',
       ),
       FindingStatus.mentioned => (
         Icons.check_circle_outline,
-        Colors.green.shade700,
+        semantic.success,
         'Mentioned',
       ),
       FindingStatus.notFound => (
         Icons.remove_circle_outline,
-        theme.colorScheme.onSurfaceVariant,
+        semantic.neutral,
         'Not found in the CV text',
       ),
       FindingStatus.needsReview => (
         Icons.help_outline,
-        Colors.orange.shade800,
+        semantic.warning,
         'Please check the CV',
       ),
     };
@@ -328,9 +347,21 @@ class _ScreeningPanelState extends ConsumerState<ScreeningPanel> {
         children: [
           Text(caption),
           if (finding.excerpt case final quote?)
-            Text(
-              '“$quote”${finding.page == null ? '' : ' · page ${finding.page}'}',
-              style: const TextStyle(fontStyle: FontStyle.italic),
+            Container(
+              margin: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: context.estely.bg,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: context.estely.line),
+              ),
+              child: Text(
+                '“$quote”${finding.page == null ? '' : ' · page ${finding.page}'}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontStyle: FontStyle.italic,
+                  color: context.estely.ink,
+                ),
+              ),
             ),
         ],
       ),

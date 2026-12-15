@@ -16,6 +16,7 @@ class MainActivity : FlutterActivity() {
             activity = this,
             lifecycleOwner = this,
             messenger = flutterEngine.dartExecutor.binaryMessenger,
+            textureRegistry = flutterEngine.renderer,
         )
         pdfRendererBridge?.dispose()
         pdfRendererBridge = PdfRendererBridge(flutterEngine.dartExecutor.binaryMessenger, cacheDir)

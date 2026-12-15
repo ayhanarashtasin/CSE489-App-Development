@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../core/ui/estely_components.dart';
 import '../../../core/ui/status_chip.dart';
 import '../../../shared/domain/recruitment_models.dart';
 import 'form_builder_screen.dart';
@@ -45,29 +47,42 @@ class FormLinkTile extends ConsumerWidget {
               ),
       ),
     };
-    return ListTile(
-      leading: const Icon(Icons.dynamic_form_outlined),
-      title: Text(job.title),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          subtitle,
-          if (chip != null) ...[const SizedBox(height: 4), chip],
-        ],
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        leading: const EstelyIconBadge(icon: Icons.dynamic_form_outlined),
+        title: Text(job.title, style: Theme.of(context).textTheme.titleMedium),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const SizedBox(height: 2),
+            subtitle,
+            if (chip != null) ...<Widget>[const SizedBox(height: 6), chip],
+          ],
+        ),
+        isThreeLine: chip != null,
+        trailing: Icon(
+          Icons.chevron_right_rounded,
+          color: context.estely.muted,
+        ),
+        onTap: !canEdit || form.isLoading
+            ? null
+            : () async {
+                await Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => FormBuilderScreen(
+                      job: job,
+                      existing: form.asData?.value,
+                    ),
+                  ),
+                );
+                ref.invalidate(applicationFormProvider(job.jobId));
+              },
       ),
-      isThreeLine: chip != null,
-      trailing: const Icon(Icons.chevron_right),
-      onTap: !canEdit || form.isLoading
-          ? null
-          : () async {
-              await Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) =>
-                      FormBuilderScreen(job: job, existing: form.asData?.value),
-                ),
-              );
-              ref.invalidate(applicationFormProvider(job.jobId));
-            },
     );
   }
 }

@@ -87,6 +87,7 @@ enum IntegrityEventType {
   speechActivity,
   appBackgrounded,
   multiWindowDetected,
+  screenshotAttempted,
   cameraUnavailable,
   microphoneUnavailable,
   monitoringDegraded,
@@ -364,6 +365,7 @@ class NativeHealthSnapshot {
     required this.queuedEvents,
     required this.droppedEvents,
     required this.simulated,
+    this.textureId,
   });
 
   final String sessionId;
@@ -376,6 +378,7 @@ class NativeHealthSnapshot {
   final int queuedEvents;
   final int droppedEvents;
   final bool simulated;
+  final int? textureId;
 }
 
 enum NativeEventKind { health, incident, lifecycle, error }
@@ -401,11 +404,15 @@ class ProctoringSessionConfig {
     required this.sessionId,
     required this.attemptId,
     required this.policy,
-    this.modelConfigVersion = 'unapproved-stub-v0',
+    this.modelConfigVersion = 'yolox-nano+silero-vad-v3',
+    this.snapshotOnViolation = true,
+    this.voiceTranscription = false,
   });
 
   final String sessionId;
   final String attemptId;
   final MonitoringPolicy policy;
   final String modelConfigVersion;
+  final bool snapshotOnViolation;
+  final bool voiceTranscription;
 }

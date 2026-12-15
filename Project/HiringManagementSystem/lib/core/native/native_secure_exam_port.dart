@@ -176,6 +176,8 @@ class NativeSecureExamPort implements ProctoringPort {
         'cameraRequired': config.policy.cameraRequired,
         'micRequired': config.policy.micRequired,
         'modelConfigVersion': config.modelConfigVersion,
+        'snapshotOnViolation': config.snapshotOnViolation,
+        'voiceTranscription': config.voiceTranscription,
       },
     );
     return _parseHealth(config.sessionId, raw);
@@ -233,6 +235,7 @@ class NativeSecureExamPort implements ProctoringPort {
       queuedEvents: (raw?['queuedEvents'] as num?)?.toInt() ?? 0,
       droppedEvents: (raw?['droppedEvents'] as num?)?.toInt() ?? 0,
       simulated: raw?['simulated'] as bool? ?? false,
+      textureId: (raw?['textureId'] as num?)?.toInt(),
     );
   }
 

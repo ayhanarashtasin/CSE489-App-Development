@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/ui/async_state_view.dart';
+import '../../../core/ui/estely_components.dart';
 import '../../../core/ui/status_chip.dart';
 import '../../../shared/domain/recruitment_models.dart';
 import '../data/hiring_api.dart';
@@ -12,6 +13,7 @@ import '../domain/form_models.dart';
 import '../domain/hiring_models.dart';
 import 'cv_pdf_viewer_screen.dart';
 import 'form_builder_screen.dart' show applicationFormProvider;
+import 'hr_proctoring_verify_screen.dart';
 import 'job_exams_screen.dart';
 import 'screening_panel.dart';
 import 'public_jobs_screen.dart' show formatDateTime;
@@ -123,6 +125,19 @@ class _JobApplicantsScreenState extends ConsumerState<JobApplicantsScreen> {
                 appBar: AppBar(
                   title: Text(widget.job.title),
                   actions: [
+                    IconButton(
+                      tooltip: 'Verify exam integrity',
+                      icon: const Icon(Icons.shield_outlined),
+                      onPressed: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                HrProctoringVerifyScreen(job: widget.job),
+                          ),
+                        );
+                        if (mounted) _refresh();
+                      },
+                    ),
                     IconButton(
                       tooltip: 'Exams for this job',
                       icon: const Icon(Icons.quiz_outlined),
@@ -361,26 +376,33 @@ class _StageList extends StatelessWidget {
       onRefresh: onRefresh,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 96),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.space20,
+          AppSpacing.md,
+          AppSpacing.space20,
+          96,
+        ),
         itemCount: applicants.length + (selectable ? 1 : 0),
-        separatorBuilder: (_, _) => const Divider(height: 1),
+        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
         itemBuilder: (context, index) {
           if (selectable && index == 0) {
             final allSelected = applicants.every(
               (a) => selected.contains(a.applicationId),
             );
-            return CheckboxListTile(
-              value: allSelected,
-              title: const Text('Select all'),
-              controlAffinity: ListTileControlAffinity.leading,
-              onChanged: (_) {
-                for (final applicant in applicants) {
-                  if (allSelected ==
-                      selected.contains(applicant.applicationId)) {
-                    onToggle(applicant.applicationId);
+            return Card(
+              child: CheckboxListTile(
+                value: allSelected,
+                title: const Text('Select all'),
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (_) {
+                  for (final applicant in applicants) {
+                    if (allSelected ==
+                        selected.contains(applicant.applicationId)) {
+                      onToggle(applicant.applicationId);
+                    }
                   }
-                }
-              },
+                },
+              ),
             );
           }
           final applicant = applicants[index - (selectable ? 1 : 0)];
@@ -460,29 +482,67 @@ class _ApplicantTile extends StatelessWidget {
           label: applicant.resultReleased ? 'Result released' : 'Not released',
           tone: StatusTone.neutral,
         ),
+      if (applicant.disqualified ||
+          applicant.integrityStatus == 'confirmed_cheating')
+        const StatusChip(
+          label: 'Cheating confirmed',
+          tone: StatusTone.error,
+          icon: Icons.gpp_bad_outlined,
+        )
+      else if (applicant.integrityStatus == 'cleared')
+        const StatusChip(
+          label: 'Integrity cleared',
+          tone: StatusTone.success,
+          icon: Icons.verified_user_outlined,
+        )
+      else if (applicant.violationCount > 0 ||
+          applicant.integrityStatus == 'review_required')
+        StatusChip(
+          label: '${applicant.violationCount} flag(s) · Review',
+          tone: StatusTone.warning,
+          icon: Icons.shield_outlined,
+        ),
     ];
-    return ListTile(
-      leading: selectable
-          ? Checkbox(value: selected, onChanged: (_) => onToggle())
-          : CircleAvatar(child: Text(_initials(applicant.name))),
-      title: Text(applicant.name),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(applicant.email),
-          if (chips.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: chips,
-            ),
+    final estely = context.estely;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        leading: selectable
+            ? Checkbox(value: selected, onChanged: (_) => onToggle())
+            : CircleAvatar(
+                backgroundColor: estely.sage,
+                foregroundColor: estely.brand,
+                child: Text(
+                  _initials(applicant.name),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+        title: Text(
+          applicant.name,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(applicant.email),
+            if (chips.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: chips,
+              ),
+            ],
           ],
-        ],
+        ),
+        isThreeLine: chips.isNotEmpty,
+        trailing: Icon(Icons.chevron_right_rounded, color: estely.muted),
+        onTap: onOpen,
       ),
-      isThreeLine: chips.isNotEmpty,
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onOpen,
     );
   }
 
@@ -618,8 +678,15 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen> {
               _row(Icons.schedule, 'Applied ${formatDateTime(context, at)}'),
             const SizedBox(height: AppSpacing.lg),
             Card(
+              clipBehavior: Clip.antiAlias,
               child: ListTile(
-                leading: const Icon(Icons.picture_as_pdf_outlined),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.sm,
+                ),
+                leading: const EstelyIconBadge(
+                  icon: Icons.picture_as_pdf_outlined,
+                ),
                 title: Text(_applicant.cvFileName ?? 'CV'),
                 subtitle: Text(
                   _applicant.cvSizeBytes == null
@@ -762,12 +829,15 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
   late final _message = TextEditingController(
     text:
         'Congratulations! After reviewing your CV, we have shortlisted you for '
-        'the ${widget.job.title} role. The next step is a short online exam in '
-        'the GradGate app. Please complete it before the deadline below.',
+        'the ${widget.job.title} role. The next step is an online proctored '
+        'exam in the GradGate app. Please complete it within the schedule below.',
   );
+  bool _scheduleStart = false;
+  late DateTime _opens = DateTime.now().add(const Duration(hours: 1));
   late DateTime _closes = _defaultClose();
   String? _assessmentId;
   bool _sending = false;
+  int _sentSoFar = 0;
   String? _error;
 
   static DateTime _defaultClose() {
@@ -781,34 +851,54 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
     super.dispose();
   }
 
-  Future<void> _pickDate() async {
+  Future<DateTime?> _pickDateTime(DateTime initial) async {
     final now = DateTime.now();
     final date = await showDatePicker(
       context: context,
-      initialDate: _closes,
+      initialDate: initial.isBefore(now) ? now : initial,
       firstDate: now,
       lastDate: now.add(const Duration(days: 30)),
     );
-    if (date == null || !mounted) return;
+    if (date == null || !mounted) return null;
     final time = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(_closes),
+      initialTime: TimeOfDay.fromDateTime(initial),
     );
-    if (!mounted) return;
-    setState(() {
-      _closes = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        time?.hour ?? 23,
-        time?.minute ?? 59,
-      );
-    });
+    if (!mounted) return null;
+    return DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time?.hour ?? initial.hour,
+      time?.minute ?? initial.minute,
+    );
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await _pickDateTime(_closes);
+    if (picked != null && mounted) {
+      setState(() => _closes = picked);
+    }
+  }
+
+  Future<void> _pickOpensDate() async {
+    final picked = await _pickDateTime(_opens);
+    if (picked != null && mounted) {
+      setState(() => _opens = picked);
+    }
   }
 
   Future<void> _send() async {
     if (_assessmentId == null) {
       setState(() => _error = 'Choose an exam.');
+      return;
+    }
+    if (_scheduleStart &&
+        _closes.isBefore(_opens.add(const Duration(minutes: 30)))) {
+      setState(
+        () =>
+            _error = 'Closing time must be at least 30 minutes after opening.',
+      );
       return;
     }
     if (_closes.isBefore(DateTime.now().add(const Duration(minutes: 30)))) {
@@ -823,6 +913,7 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
     }
     setState(() {
       _sending = true;
+      _sentSoFar = 0;
       _error = null;
     });
     try {
@@ -830,8 +921,12 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
       final results = await api.inviteCandidates(
         applicationIds: widget.applicants.map((a) => a.applicationId).toList(),
         assessmentId: _assessmentId!,
+        opensAt: _scheduleStart ? _opens : null,
         closesAt: _closes,
         message: _message.text.trim(),
+        onProgress: (done, _) {
+          if (mounted) setState(() => _sentSoFar = done);
+        },
       );
       if (!mounted) return;
       await showDialog<void>(
@@ -914,6 +1009,28 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
               _ => const LinearProgressIndicator(),
             },
             const SizedBox(height: AppSpacing.md),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _scheduleStart,
+              onChanged: _sending
+                  ? null
+                  : (v) => setState(() => _scheduleStart = v),
+              title: const Text('Schedule start time'),
+              subtitle: const Text(
+                'Off = candidates can start immediately upon signing in.',
+              ),
+            ),
+            if (_scheduleStart)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.play_circle_outline),
+                title: const Text('Exam opens'),
+                subtitle: Text(formatDateTime(context, _opens.toUtc())),
+                trailing: TextButton(
+                  onPressed: _sending ? null : _pickOpensDate,
+                  child: const Text('Change'),
+                ),
+              ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.event_outlined),
@@ -934,10 +1051,23 @@ class _InviteSheetState extends ConsumerState<InviteSheet> {
               decoration: const InputDecoration(
                 labelText: 'Message',
                 alignLabelWithHint: true,
-                helperText: 'The email also includes the exam details, login ID and a temporary password valid for 3 sign-ins.',
+                helperText: 'Each shortlisted candidate receives a unique temporary password (valid for 3 sign-ins) emailed to their registered address.',
                 helperMaxLines: 3,
               ),
             ),
+            if (_sending && widget.applicants.length > 1) ...[
+              const SizedBox(height: AppSpacing.sm),
+              LinearProgressIndicator(
+                value: widget.applicants.isEmpty
+                    ? null
+                    : _sentSoFar / widget.applicants.length,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Sending invitations ($_sentSoFar / ${widget.applicants.length})…',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
             if (_error case final message?) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(message, style: TextStyle(color: theme.colorScheme.error)),
